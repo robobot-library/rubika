@@ -1,0 +1,44 @@
+name: Download Rubika APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Rubika 4.0.5
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://cdnu6.iranlms.ir/Rubika_4_0_5.apk" \
+            --output "dist/Rubika_4_0_5.apk"
+          test -s "dist/Rubika_4_0_5.apk"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("dist/Rubika_4_0_5.apk")
+          with p.open("rb") as f:
+              if f.read(4) != b"PK\\x03\\x04":
+                  raise SystemExit("Downloaded file is not a valid ZIP/APK archive")
+          print(f"Downloaded {p.stat().st_size} bytes")
+          PY
+          sha256sum dist/Rubika_4_0_5.apk
+
+      - name: Publish private GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rubika-4.0.5
+          name: Rubika 4.0.5
+          body: |
+            Rubika APK downloaded from the URL supplied by the repository owner.
+          files: dist/Rubika_4_0_5.apk
+          fail_on_unmatched_files: true
+          make_latest: true
