@@ -11,13 +11,19 @@ permissions:
 
 jobs:
   download-and-release:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download Rubika 4.0.5
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist
+          mkdir -p dist files
           curl --fail --location --retry 3 --retry-all-errors \
             "https://cdnu6.iranlms.ir/Rubika_4_0_5.apk" \
             --output "dist/Rubika_4_0_5.apk"
@@ -26,11 +32,24 @@ jobs:
           from pathlib import Path
           p = Path("dist/Rubika_4_0_5.apk")
           with p.open("rb") as f:
-              if f.read(4) != b"PK\x03\x04":
+              if f.read(4) != b"PK\\x03\\x04":
                   raise SystemExit("Downloaded file is not a valid ZIP/APK archive")
           print(f"Downloaded {p.stat().st_size} bytes")
           PY
           sha256sum dist/Rubika_4_0_5.apk
+
+      - name: Add APK to repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp dist/Rubika_4_0_5.apk files/Rubika_4_0_5.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add files/Rubika_4_0_5.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Rubika 4.0.5 APK"
+            git push
+          fi
 
       - name: Publish private GitHub Release
         uses: softprops/action-gh-release@v2
