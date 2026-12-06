@@ -101,8 +101,8 @@ jobs:
             echo "JADX failed with unexpected exit code: $JADX_STATUS"
             exit "$JADX_STATUS"
           fi
-          if [ ! -d work/jadx/sources ] && [ ! -d work/jadx ]; then
-            echo "JADX did not create decompiled output"
+          if ! find work/jadx -type f -name '*.java' -print -quit | grep -q .; then
+            echo "JADX did not create Java source output"
             exit 1
           fi
           echo "JADX finished with exit code $JADX_STATUS; continuing with available output."
