@@ -54,8 +54,6 @@ jobs:
               raise SystemExit("Could not locate JADX ZIP or Apktool JAR in latest GitHub releases")
           print("jadx_url=" + jadx[0]["browser_download_url"])
           print("apktool_url=" + apktool[0]["browser_download_url"])
-          print("jadx_name=" + jadx[0]["name"])
-          print("apktool_name=" + apktool[0]["name"])
           PY
 
       - name: Download reverse-engineering tools
@@ -92,9 +90,22 @@ jobs:
           java -jar tools/apktool.jar d -f files/Rubika_4_0_5.apk -o work/apktool
 
       - name: Decompile DEX code with JADX
+        shell: bash
         run: |
+          set +e
           "$JADX_BIN" --show-bad-code --deobf --threads-count 2 \
-            -d work/jadx files/Rubika_4_0_5.apk
+            -d work/jadx files/Rubika_4_0_5.apk 2>&1 | tee work/jadx.log
+          JADX_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$JADX_STATUS" -ne 0 ] && [ "$JADX_STATUS" -ne 3 ]; then
+            echo "JADX failed with unexpected exit code: $JADX_STATUS"
+            exit "$JADX_STATUS"
+          fi
+          if [ ! -d work/jadx/sources ] && [ ! -d work/jadx ]; then
+            echo "JADX did not create decompiled output"
+            exit 1
+          fi
+          echo "JADX finished with exit code $JADX_STATUS; continuing with available output."
 
       - name: Analyze network references and app structure
         run: |
