@@ -12,7 +12,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 TEXT_SUFFIXES = {".java", ".kt", ".xml", ".json", ".txt", ".properties", ".smali", ".html", ".js", ".cfg", ".conf"}
 
 def safe_url(raw):
-    raw = raw.rstrip(".,;:)]}'\\"")
+    raw = raw.rstrip(".,;:)]}'" + chr(92) + '"')
     try:
         p = urlsplit(raw)
         host = p.hostname or ""
