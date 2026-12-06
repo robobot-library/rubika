@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           p = Path("dist/Rubika_4_0_5.apk")
           with p.open("rb") as f:
-              if f.read(4) != b"PK\\x03\\x04":
+              if f.read(4) != b"PK\x03\x04":
                   raise SystemExit("Downloaded file is not a valid ZIP/APK archive")
           print(f"Downloaded {p.stat().st_size} bytes")
           PY
