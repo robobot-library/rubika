@@ -1,0 +1,126 @@
+name: Analyze Rubika APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/analyze_rubika.py"
+      - ".github/workflows/analyze-rubika.yml"
+      - "files/Rubika_4_0_5.apk"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  static-analysis:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip python3
+
+      - name: Resolve latest JADX and Apktool releases
+        id: releases
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, urllib.request
+          def assets(repo):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/releases/latest",
+                  headers={"Accept": "application/vnd.github+json", "User-Agent": "rubika-static-analysis"}
+              )
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)["assets"]
+          jadx = [a for a in assets("skylot/jadx") if a["name"].lower().endswith(".zip") and "jadx" in a["name"].lower()]
+          apktool = [a for a in assets("iBotPeaches/Apktool") if a["name"].lower().endswith(".jar") and "apktool" in a["name"].lower()]
+          if not jadx or not apktool:
+              raise SystemExit("Could not locate JADX ZIP or Apktool JAR in latest GitHub releases")
+          print("jadx_url=" + jadx[0]["browser_download_url"])
+          print("apktool_url=" + apktool[0]["browser_download_url"])
+          print("jadx_name=" + jadx[0]["name"])
+          print("apktool_name=" + apktool[0]["name"])
+          PY
+
+      - name: Download reverse-engineering tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p tools work analysis
+          curl --fail --location --retry 3 "${{ steps.releases.outputs.jadx_url }}" -o /tmp/jadx.zip
+          unzip -q /tmp/jadx.zip -d tools/jadx
+          curl --fail --location --retry 3 "${{ steps.releases.outputs.apktool_url }}" -o tools/apktool.jar
+          JADX_BIN="$(find tools/jadx -type f -path '*/bin/jadx' | head -n 1)"
+          test -n "$JADX_BIN"
+          chmod +x "$JADX_BIN"
+          echo "JADX_BIN=$JADX_BIN" >> "$GITHUB_ENV"
+          java -jar tools/apktool.jar --version
+          "$JADX_BIN" --version
+
+      - name: Verify APK and inspect package metadata
+        run: |
+          test -s files/Rubika_4_0_5.apk
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          p = Path("files/Rubika_4_0_5.apk")
+          with ZipFile(p) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              print(f"APK archive valid; {len(z.namelist())} entries; {p.stat().st_size} bytes")
+          PY
+
+      - name: Decode Android resources and manifest
+        run: |
+          java -jar tools/apktool.jar d -f files/Rubika_4_0_5.apk -o work/apktool
+
+      - name: Decompile DEX code with JADX
+        run: |
+          "$JADX_BIN" --show-bad-code --deobf --threads-count 2 \
+            -d work/jadx files/Rubika_4_0_5.apk
+
+      - name: Analyze network references and app structure
+        run: |
+          python3 tools/analyze_rubika.py \
+            --apk files/Rubika_4_0_5.apk \
+            --jadx work/jadx \
+            --decoded work/apktool \
+            --out analysis
+
+      - name: Publish analysis report into repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add analysis/README.md analysis/rubika_static_analysis.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Rubika APK static analysis report"
+            git push
+          fi
+          cat analysis/README.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubika-4.0.5-static-analysis
+          path: analysis/
+          if-no-files-found: error
+          retention-days: 30
