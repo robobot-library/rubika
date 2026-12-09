@@ -33,7 +33,7 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl unzip python3
+          sudo apt-get install -y curl unzip python3 zip
 
       - name: Resolve latest JADX and Apktool releases
         id: releases
@@ -115,6 +115,113 @@ jobs:
             --decoded work/apktool \
             --out analysis
 
+      - name: Assemble readable decompilation bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="dist/Rubika_4_0_5_Decompiled"
+          mkdir -p "$ROOT/01-JADX" "$ROOT/02-APKTOOL" "$ROOT/03-ANALYSIS"
+          cp -a work/jadx/. "$ROOT/01-JADX/"
+          cp -a work/apktool/. "$ROOT/02-APKTOOL/"
+          cp analysis/README.md "$ROOT/03-ANALYSIS/STATIC_ANALYSIS_FULL.md"
+          cp analysis/rubika_static_analysis.json "$ROOT/03-ANALYSIS/"
+          cp work/jadx.log "$ROOT/03-ANALYSIS/jadx.log"
+          sha256sum files/Rubika_4_0_5.apk > "$ROOT/03-ANALYSIS/APK_SHA256.txt"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("dist/Rubika_4_0_5_Decompiled")
+          data = json.loads(Path("analysis/rubika_static_analysis.json").read_text(encoding="utf-8"))
+          out = [
+              "# Network references and API candidates",
+              "",
+              "Static-analysis evidence only: a URL string does not prove that the app contacts the host in every session.",
+              "Query strings and credential-like values are omitted from this report.",
+              "",
+              "## API method/path annotations",
+              ""
+          ]
+          calls = data.get("annotated_api_calls", [])
+          if calls:
+              for item in calls:
+                  out.append("- " + item.get("call", ""))
+                  for ref in item.get("references", [])[:5]:
+                      out.append("  - Source: " + ref)
+          else:
+              out.append("- No Retrofit-style method/path annotations were recognized.")
+          out += ["", "## Base URL candidates", ""]
+          for item in data.get("base_urls", []):
+              out.append("- " + item.get("url", ""))
+              for ref in item.get("references", [])[:5]:
+                  out.append("  - Source: " + ref)
+          out += ["", "## URL references (query removed)", ""]
+          urls = data.get("urls_without_query", [])
+          if urls:
+              for item in urls:
+                  out.append("- " + item.get("url", ""))
+                  for ref in item.get("references", [])[:3]:
+                      out.append("  - Source: " + ref)
+          else:
+              out.append("- No literal HTTP(S) URL was detected.")
+          out += ["", "## Network libraries", ""]
+          for item in data.get("network_libraries", []):
+              out.append("- " + item.get("library", ""))
+          out += ["", "## Main Java packages", ""]
+          for item in data.get("top_java_packages", [])[:100]:
+              out.append("- " + item.get("package", "") + " — " + str(item.get("source_files", 0)) + " source files")
+          manifest = data.get("manifest", {})
+          archive = data.get("archive", {})
+          out += [
+              "",
+              "## APK components and permissions",
+              "",
+              "- Package: " + str(manifest.get("package")),
+              "- DEX files: " + ", ".join(archive.get("dex_files", [])),
+              "- Native libraries: " + ", ".join(archive.get("native_libraries", [])),
+              "",
+              "## Important limitation",
+              "",
+              "The APK contains the Android client, not Rubika's private server-side implementation or database. Decompilation reconstructs approximate Java source from compiled bytecode; comments, original variable names, build scripts and some control-flow details may be missing. Smali output is included for cross-checking classes JADX cannot reconstruct cleanly.",
+              ""
+          ]
+          (root / "03-ANALYSIS" / "NETWORK_API_INDEX.md").write_text("\n".join(out), encoding="utf-8")
+          source_count = sum(1 for _ in (root / "01-JADX").rglob("*.java"))
+          smali_count = sum(1 for _ in (root / "02-APKTOOL").rglob("*.smali"))
+          resource_count = sum(1 for p in (root / "02-APKTOOL").rglob("*") if p.is_file())
+          readme = [
+              "# Rubika 4.0.5 — Decompiled client bundle",
+              "",
+              "This archive contains a reconstructed/decompiled Android client, not original server source code.",
+              "",
+              "## Folder guide",
+              "",
+              "- 01-JADX: reconstructed Java sources and JADX resources.",
+              "- 02-APKTOOL: decoded AndroidManifest, XML/resources, assets, native libraries and Smali bytecode.",
+              "- 03-ANALYSIS/NETWORK_API_INDEX.md: readable index of detected URL and API candidates.",
+              "- 03-ANALYSIS/STATIC_ANALYSIS_FULL.md: full text report from the static analyzer.",
+              "- 03-ANALYSIS/rubika_static_analysis.json: structured analysis data.",
+              "- 03-ANALYSIS/jadx.log: decompiler diagnostics, including any incomplete classes.",
+              "",
+              "## Bundle statistics",
+              "",
+              "- Java files: " + str(source_count),
+              "- Smali files: " + str(smali_count),
+              "- Decoded Apktool files: " + str(resource_count),
+              "- APK SHA-256: " + str(data.get("sha256")),
+              "",
+              "## Reading and backend work",
+              "",
+              "Start from 03-ANALYSIS/NETWORK_API_INDEX.md, then open each listed Java source reference under 01-JADX. Search 02-APKTOOL for the matching Smali class if a Java file is missing or incomplete. The endpoint list is static evidence, not a complete runtime trace.",
+              "",
+              "This output does not contain Rubika's server source, private database schema, production signing keys or private infrastructure configuration.",
+              ""
+          ]
+          (root / "README_FA.md").write_text("\n".join(readme), encoding="utf-8")
+          print(f"Bundle ready: Java={source_count}, Smali={smali_count}, decoded_files={resource_count}")
+          PY
+          zip -qr -1 dist/Rubika_4_0_5_Decompiled_Full.zip "$ROOT"
+          ls -lh dist/Rubika_4_0_5_Decompiled_Full.zip
+
       - name: Publish analysis report into repository
         shell: bash
         run: |
@@ -126,9 +233,18 @@ jobs:
             git commit -m "Add Rubika APK static analysis report"
             git push
           fi
-          cat analysis/README.md >> "$GITHUB_STEP_SUMMARY"
+          echo "Full decompilation ZIP is attached as a workflow artifact." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload report artifact
+      - name: Upload full decompiled source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubika-4.0.5-full-decompiled-source
+          path: dist/Rubika_4_0_5_Decompiled_Full.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 1
+
+      - name: Upload compact analysis report
         uses: actions/upload-artifact@v4
         with:
           name: rubika-4.0.5-static-analysis
