@@ -64805,8 +64805,6 @@
 - itkeys.next
 - itm2375i.hasnext
 - itm2375i.next
-- itr.checkforcomodification
-- itr.next
 - itsplittingiterator.hasnext
 - itsplittingiterator.next
 - itunes.apple.com
@@ -64837,7 +64835,8 @@
 - jadx.core.codegen.regiongen.makeregionindent
 - jadx.core.codegen.regiongen.makeswitch
 - jadx.core.codegen.regiongen.maketrycatch
-- jadx.core.dex.attributes.attrnode.contains
+- jadx.core.dex.attributes.attributestorage.add
+- jadx.core.dex.attributes.attrnode.add
 - jadx.core.dex.attributes.nodes.classtypevarsattr.gettypevarsmapfor
 - jadx.core.dex.attributes.nodes.notificationattrnode.adderror
 - jadx.core.dex.instructions.args.argtype
@@ -64848,6 +64847,8 @@
 - jadx.core.dex.instructions.args.ssavar.settype
 - jadx.core.dex.nodes.methodnode.getbasicblocks
 - jadx.core.dex.nodes.utils.typeutils.replaceclassgenerics
+- jadx.core.dex.regions.conditions.compare
+- jadx.core.dex.regions.conditions.ifcondition.fromifnode
 - jadx.core.dex.regions.conditions.ifregion.generate
 - jadx.core.dex.regions.loops.loopregion.generate
 - jadx.core.dex.regions.region.generate
@@ -64862,9 +64863,6 @@
 - jadx.core.dex.visitors.enumvisitor.processenumfieldbyregister
 - jadx.core.dex.visitors.enumvisitor.searchenumsuperctrinsn
 - jadx.core.dex.visitors.enumvisitor.visit
-- jadx.core.dex.visitors.methodthrowsvisitor.checkinsn
-- jadx.core.dex.visitors.methodthrowsvisitor.processinstructions
-- jadx.core.dex.visitors.methodthrowsvisitor.visit
 - jadx.core.dex.visitors.modvisitor.removecheckcast
 - jadx.core.dex.visitors.modvisitor.replacestep
 - jadx.core.dex.visitors.modvisitor.visit
@@ -64874,6 +64872,7 @@
 - jadx.core.dex.visitors.regions.depthregiontraversal.traverseiterativestepinternal
 - jadx.core.dex.visitors.regions.maker.exchandlersregionmaker.collecthandlerregions
 - jadx.core.dex.visitors.regions.maker.exchandlersregionmaker.process
+- jadx.core.dex.visitors.regions.maker.ifregionmaker.makeifinfo
 - jadx.core.dex.visitors.regions.maker.ifregionmaker.process
 - jadx.core.dex.visitors.regions.maker.loopregionmaker.checkloopexits
 - jadx.core.dex.visitors.regions.maker.loopregionmaker.makeendlessloop
@@ -208117,7 +208116,6 @@
 - videoencoder.resolutionbitratelimits
 - videoencoder.scalingsettings
 - videoencoder.scalingsettings.off
-- videoencoder.setrateallocation
 - videoencoder.settings
 - videoencoder.this
 - videoencoder.this.formatchanged

@@ -246061,13 +246061,13 @@
     {
       "host": "com.google.android.gms.internal.measurement.zzkh.zza",
       "references": [
-        "jadx/sources/com/google/android/gms/internal/measurement/zzkd.java"
+        "jadx/sources/com/google/android/gms/internal/measurement/zzke.java"
       ]
     },
     {
       "host": "com.google.android.gms.internal.measurement.zzkh.zzb",
       "references": [
-        "jadx/sources/com/google/android/gms/internal/measurement/zzkd.java"
+        "jadx/sources/com/google/android/gms/internal/measurement/zzke.java"
       ]
     },
     {
@@ -468681,18 +468681,6 @@
       ]
     },
     {
-      "host": "itr.checkforcomodification",
-      "references": [
-        "jadx/sources/androidx/transition/Transition.java"
-      ]
-    },
-    {
-      "host": "itr.next",
-      "references": [
-        "jadx/sources/androidx/transition/Transition.java"
-      ]
-    },
-    {
       "host": "itsplittingiterator.hasnext",
       "references": [
         "jadx/sources/com/google/common/base/Splitter.java"
@@ -468912,7 +468900,13 @@
       ]
     },
     {
-      "host": "jadx.core.dex.attributes.attrnode.contains",
+      "host": "jadx.core.dex.attributes.attributestorage.add",
+      "references": [
+        "jadx/sources/androidx/recyclerview/widget/GridLayoutManager.java"
+      ]
+    },
+    {
+      "host": "jadx.core.dex.attributes.attrnode.add",
       "references": [
         "jadx/sources/androidx/recyclerview/widget/GridLayoutManager.java"
       ]
@@ -469102,6 +469096,18 @@
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/atp.java",
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/awb.java",
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/bjx.java"
+      ]
+    },
+    {
+      "host": "jadx.core.dex.regions.conditions.compare",
+      "references": [
+        "jadx/sources/androidx/recyclerview/widget/GridLayoutManager.java"
+      ]
+    },
+    {
+      "host": "jadx.core.dex.regions.conditions.ifcondition.fromifnode",
+      "references": [
+        "jadx/sources/androidx/recyclerview/widget/GridLayoutManager.java"
       ]
     },
     {
@@ -469310,24 +469316,6 @@
       ]
     },
     {
-      "host": "jadx.core.dex.visitors.methodthrowsvisitor.checkinsn",
-      "references": [
-        "jadx/sources/androidx/transition/Transition.java"
-      ]
-    },
-    {
-      "host": "jadx.core.dex.visitors.methodthrowsvisitor.processinstructions",
-      "references": [
-        "jadx/sources/androidx/transition/Transition.java"
-      ]
-    },
-    {
-      "host": "jadx.core.dex.visitors.methodthrowsvisitor.visit",
-      "references": [
-        "jadx/sources/androidx/transition/Transition.java"
-      ]
-    },
-    {
       "host": "jadx.core.dex.visitors.modvisitor.removecheckcast",
       "references": [
         "jadx/sources/androidx/datastore/core/DataMigrationInitializer$Companion$runMigrations$2$1$1.java",
@@ -469428,6 +469416,12 @@
       "host": "jadx.core.dex.visitors.regions.maker.exchandlersregionmaker.process",
       "references": [
         "jadx/sources/ir/resaneh1/iptv/fragment/AddStoryFragment.java"
+      ]
+    },
+    {
+      "host": "jadx.core.dex.visitors.regions.maker.ifregionmaker.makeifinfo",
+      "references": [
+        "jadx/sources/androidx/recyclerview/widget/GridLayoutManager.java"
       ]
     },
     {
@@ -470043,7 +470037,6 @@
       "references": [
         "jadx/sources/androidx/datastore/core/DataMigrationInitializer.java",
         "jadx/sources/androidx/exifinterface/media/ExifInterface.java",
-        "jadx/sources/androidx/transition/Transition.java",
         "jadx/sources/com/google/android/exoplayer2/video/MediaCodecVideoRenderer.java",
         "jadx/sources/com/google/zxing/pdf417/decoder/DecodedBitStreamParser.java",
         "jadx/sources/kotlinx/coroutines/flow/FlowKt__ErrorsKt.java",
@@ -471397,7 +471390,7 @@
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/bmt.java",
         "jadx/sources/com/google/android/gms/internal/clearcut/zzds.java",
         "jadx/sources/com/google/android/gms/internal/measurement/zzja.java",
-        "jadx/sources/com/google/android/gms/internal/measurement/zzkd.java"
+        "jadx/sources/com/google/android/gms/internal/measurement/zzke.java"
       ]
     },
     {
@@ -474844,7 +474837,6 @@
       "host": "java.util.concurrentmodificationexception",
       "references": [
         "jadx/sources/androidx/collection/SimpleArrayMap.java",
-        "jadx/sources/androidx/transition/Transition.java",
         "jadx/sources/androidx/viewpager2/widget/CompositeOnPageChangeCallback.java",
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/amc.java",
         "jadx/sources/com/google/ads/interactivemedia/p005v3/internal/asj.java",
@@ -736229,13 +736221,15 @@
     {
       "host": "ratecontrolparameters.bitrate",
       "references": [
-        "jadx/sources/org/webrtc/VideoEncoder.java"
+        "jadx/sources/org/webrtc/HardwareVideoEncoder.java",
+        "jadx/sources/org/webrtc/WrappedNativeVideoEncoder.java"
       ]
     },
     {
       "host": "ratecontrolparameters.frameratefps",
       "references": [
-        "jadx/sources/org/webrtc/VideoEncoder.java"
+        "jadx/sources/org/webrtc/HardwareVideoEncoder.java",
+        "jadx/sources/org/webrtc/WrappedNativeVideoEncoder.java"
       ]
     },
     {
@@ -1451977,12 +1451971,6 @@
       ]
     },
     {
-      "host": "videoencoder.setrateallocation",
-      "references": [
-        "jadx/sources/org/webrtc/VideoEncoder.java"
-      ]
-    },
-    {
       "host": "videoencoder.settings",
       "references": [
         "jadx/sources/org/webrtc/HardwareVideoEncoder.java",
@@ -1532052,7 +1532040,7 @@
       "host": "zzkh.zza",
       "references": [
         "jadx/sources/com/google/android/gms/internal/measurement/zzgz.java",
-        "jadx/sources/com/google/android/gms/internal/measurement/zzkd.java",
+        "jadx/sources/com/google/android/gms/internal/measurement/zzke.java",
         "jadx/sources/com/google/android/gms/internal/measurement/zzkn.java",
         "jadx/sources/com/google/android/gms/measurement/internal/zzec.java",
         "jadx/sources/com/google/android/gms/measurement/internal/zzkg.java"
