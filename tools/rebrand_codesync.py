@@ -790,7 +790,7 @@ bottom_nav_drawable.parent.mkdir(parents=True, exist_ok=True)
 bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="32dp" />\n'
+    '    <corners android:radius="26dp" />\n'
     '    <gradient android:angle="270" android:startColor="#551A2B45" android:centerColor="#44111E32" android:endColor="#550B1427" />\n'
     '    <stroke android:width="1dp" android:color="#995DE8C6" />\n'
     '    <padding android:left="5dp" android:top="3dp" android:right="5dp" android:bottom="2dp" />\n'
@@ -805,7 +805,7 @@ tab_ripple_drawable.write_text(
     '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#664DE8C6">\n'
     '    <item android:id="@android:id/mask">\n'
     '        <shape android:shape="rectangle">\n'
-    '            <corners android:radius="20dp" />\n'
+    '            <corners android:radius="26dp" />\n'
     '            <solid android:color="#FFFFFFFF" />\n'
     '        </shape>\n'
     '    </item>\n'
@@ -820,7 +820,7 @@ tab_item_drawable = res / "drawable" / "codesync_tab_item.xml"
 tab_item_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="22dp" />\n'
+    '    <corners android:radius="26dp" />\n'
     '    <solid android:color="#00000000" />\n'
     '</shape>\n',
     encoding="utf-8",
