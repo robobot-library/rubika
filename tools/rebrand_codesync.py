@@ -1411,90 +1411,38 @@ patch_profile_code_rain()
 patch_login_logo_loading()
 
 
-def 
-def print_codesync_profile_overlay_targets():
+
+
+def print_codesync_profile_diagnostics():
+    profile_path = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali").is_file()), None)
+    if profile_path is not None:
+        lines = profile_path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if "iput-object" in line and "->avatarContainer2:" in line:
+                method_start = max((j for j in range(i + 1) if lines[j].startswith(".method ")), default=0)
+                method_end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 180)
+                print("CODESYNC_PROFILE_METHOD", lines[method_start])
+                for context in lines[max(method_start, i - 80):min(method_end + 1, i + 150)]:
+                    print("CODESYNC_PROFILE_METHOD_LINE", context)
+                break
     for folder in root.glob("smali*"):
         for name in ("ProfileActivity$TopView.smali", "ProfileActivity$17.smali", "ProfileActivity$18.smali", "ProfileActivity$19.smali"):
-            path = folder / "org" / "rbmain" / "ui" / name
-            if not path.is_file():
+            candidate = folder / "org" / "rbmain" / "ui" / name
+            if not candidate.is_file():
                 continue
-            lines = path.read_text(encoding="utf-8").splitlines()
-            print("CODESYNC_PROFILE_TARGET_FILE", path.relative_to(root))
+            lines = candidate.read_text(encoding="utf-8").splitlines()
+            print("CODESYNC_PROFILE_TARGET_FILE", candidate.relative_to(root))
             for i, line in enumerate(lines):
                 if line.startswith(".method ") and any(x in line for x in ("<init>", "onDraw", "dispatchDraw", "onMeasure", "onLayout")):
-                    end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 80)
+                    method_end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 80)
                     print("CODESYNC_PROFILE_TARGET_METHOD", line)
-                    for context in lines[i:min(end + 1, i + 100)]:
+                    for context in lines[i:min(method_end + 1, i + 100)]:
                         print("CODESYNC_PROFILE_TARGET_LINE", context)
     for layout in res.glob("layout*/main_tab_fragment.xml"):
         print("CODESYNC_MAIN_TAB_LAYOUT", layout.relative_to(res))
 
 
 print_codesync_profile_diagnostics()
-print_codesync_profile_overlay_targets():
-    profile_path = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali").is_file()), None)
-    if profile_path is not None:
-        lines = profile_path.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if "iput-object" in line and "->avatarContainer:" in line:
-                print("CODESYNC_PROFILE_CONTAINER_BEGIN", i + 1)
-                for context in lines[max(0, i - 45):min(len(lines), i + 90)]:
-                    print("CODESYNC_PROFILE_CONTAINER_LINE", context)
-                print("CODESYNC_PROFILE_CONTAINER_END")
-            if "iput-object" in line and "->avatarContainer2:" in line:
-                print("CODESYNC_PROFILE_CONTAINER2_BEGIN", i + 1)
-                for context in lines[max(0, i - 30):min(len(lines), i + 75)]:
-                    print("CODESYNC_PROFILE_CONTAINER2_LINE", context)
-                print("CODESYNC_PROFILE_CONTAINER2_END")
-    for folder in root.glob("smali*"):
-        tab = folder / "ir" / "appp" / "ui" / "view" / "TabLayoutWrapper.smali"
-        if tab.is_file():
-            print("CODESYNC_TAB_WRAPPER_BEGIN")
-            for line in tab.read_text(encoding="utf-8").splitlines()[:100]:
-                print("CODESYNC_TAB_WRAPPER_LINE", line)
-            print("CODESYNC_TAB_WRAPPER_END")
-    candidates = []
-    for folder in root.glob("smali*"):
-        candidates.extend(path for path in folder.rglob("*.smali") if "DialogsActivity" in path.name or "FloatingActionButton" in path.name or "FloatingButton" in path.name)
-    for candidate in candidates[:50]:
-        text = candidate.read_text(encoding="utf-8")
-        lines = text.splitlines()
-        relevant = [i for i, line in enumerate(lines) if re.search(r"floating|Floating|fab|FAB", line)]
-        if relevant:
-            print("CODESYNC_FAB_FILE", candidate.relative_to(root))
-            for hit in relevant[:30]:
-                print("CODESYNC_FAB_CONTEXT_BEGIN", hit + 1)
-                for context in lines[max(0, hit - 6):min(len(lines), hit + 10)]:
-                    print("CODESYNC_FAB_LINE", context)
-                print("CODESYNC_FAB_CONTEXT_END")
-
-
-print_codesync_profile_diagnostics()
-
-
-def print_codesync_header_method_context():
-    targets = (
-        ("ToolbarMaker.smali", "0x7f08036a"),
-        ("ActionBar.smali", "0x7f08036a"),
-    )
-    for filename, needle in targets:
-        for folder in root.glob("smali*"):
-            for path in folder.rglob(filename):
-                try:
-                    lines = path.read_text(encoding="utf-8").splitlines()
-                except (UnicodeDecodeError, OSError):
-                    continue
-                hits = [index for index, line in enumerate(lines) if needle in line]
-                for hit in hits[:3]:
-                    print("CODESYNC_HEADER_METHOD_BEGIN", path.relative_to(root), hit + 1)
-                    method_start = max((index for index in range(hit + 1) if lines[index].startswith(".method ")), default=0)
-                    method_end = next((index for index in range(hit + 1, len(lines)) if lines[index] == ".end method"), min(len(lines) - 1, hit + 140))
-                    for line in lines[max(method_start, hit - 12):min(method_end + 1, hit + 85)]:
-                        print("CODESYNC_HEADER_METHOD_CONTEXT", line)
-                    print("CODESYNC_HEADER_METHOD_END")
-
-
-print_codesync_header_method_context()
 
 resource_ids = {}
 r_drawable_files = []
