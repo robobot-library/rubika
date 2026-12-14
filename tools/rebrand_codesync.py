@@ -1670,6 +1670,20 @@ setup_end = main_tab_source.find(".end method", setup_start)
 if setup_start < 0 or setup_end < 0 or "Landroid/view/View;->setBackgroundColor(I)V" in main_tab_source[setup_start:setup_end]:
     raise RuntimeError("Main tabs would overwrite their rounded pill background")
 
+# All five original top-level destinations must remain wired in the stock MainTabFragment.
+required_tab_routes = (
+    "getServiceFragmentNew()Lir/resaneh1/iptv/fragment/HomePageActivityNew;",
+    "getVodFragment()Lir/resaneh1/iptv/fragment/HomeVodFragment;",
+    "getDialogActivity()Lorg/rbmain/ui/DialogsActivity;",
+    "replaceRubinoFragment()V",
+    "getExploreFragment(Lir/resaneh1/iptv/model/ExploreDataInLink;)Lir/resaneh1/iptv/fragment/rubino/RubinoPostGridActivity;",
+)
+for route in required_tab_routes:
+    if route not in main_tab_source:
+        raise RuntimeError(f"Original tab navigation route missing: {route}")
+if "onTabSelected(Lcom/google/android/material/tabs/TabLayout$Tab;)V" not in main_tab_source:
+    raise RuntimeError("MainTabFragment tab selection callback is missing")
+
 dialogs_smali = next((folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali").is_file()), None)
 if dialogs_smali is None:
     raise RuntimeError("DialogsActivity validation target missing")
