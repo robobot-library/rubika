@@ -562,10 +562,10 @@ def make_icon(size, foreground=False):
 
     if not foreground:
         draw.rounded_rectangle(xy((34, 34, 478, 478)), radius=int(112 * scale), outline=(0, 217, 166, 255), width=max(2, int(13 * scale)))
-    draw.line([xy((210, 154)), xy((126, 256)), xy((210, 358))], fill=(0, 217, 166, 255), width=max(3, int(31 * scale)), joint="curve")
-    draw.line([xy((302, 154)), xy((386, 256)), xy((302, 358))], fill=(0, 217, 166, 255), width=max(3, int(31 * scale)), joint="curve")
+    draw.line([xy((210, 154)), xy((126, 256)), xy((210, 358))], fill=(0, 168, 126, 255), width=max(3, int(31 * scale)), joint="curve")
+    draw.line([xy((302, 154)), xy((386, 256)), xy((302, 358))], fill=(0, 168, 126, 255), width=max(3, int(31 * scale)), joint="curve")
     draw.line([xy((270, 178)), xy((242, 334))], fill=(234, 242, 255, 255), width=max(3, int(18 * scale)))
-    draw.rounded_rectangle(xy((222, 388, 290, 406)), radius=max(2, int(8 * scale)), fill=(0, 217, 166, 255))
+    draw.rounded_rectangle(xy((222, 388, 290, 406)), radius=max(2, int(8 * scale)), fill=(0, 168, 126, 255))
     return image
 
 
@@ -667,7 +667,7 @@ def make_horizontal_logo(size):
     if total_width > available:
         text_x = max(0, width - int(total_width))
     draw.text((text_x, text_y), "Code", font=code_font, fill=(234, 242, 255, 255), stroke_width=0)
-    draw.text((text_x + code_width, text_y), "Sync", font=sync_font, fill=(0, 217, 166, 255), stroke_width=0)
+    draw.text((text_x + code_width, text_y), "Sync", font=sync_font, fill=(0, 168, 126, 255), stroke_width=0)
     return image
 
 
@@ -675,7 +675,7 @@ def make_home_wordmark(size):
     width, height = size
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    font_size = max(9, int(height * 0.82))
+    font_size = max(12, int(height * 0.96))
     font = load_font(font_size, True)
 
     def measure(value):
@@ -705,11 +705,11 @@ def make_home_wordmark(size):
     text_x = max(1, (width - sync_width - code_width) / 2)
 
     try:
-        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 217, 166, 255), direction="rtl", language="fa")
-        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(18, 24, 35, 255), direction="rtl", language="fa")
+        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 168, 126, 255), direction="rtl", language="fa")
+        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(0, 0, 0, 255), direction="rtl", language="fa")
     except (TypeError, ValueError):
-        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 217, 166, 255))
-        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(18, 24, 35, 255))
+        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 168, 126, 255))
+        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(0, 0, 0, 255))
 
     return image
 
@@ -1096,7 +1096,7 @@ def patch_dialog_cell_orbit():
         )
         orbit_method = r"""
 .method private drawCodeSyncAvatarOrbit(Landroid/graphics/Canvas;)V
-    .locals 16
+    .locals 15
 
     iget-object v0, p0, Lorg/rbmain/ui/Cells/DialogCell;->avatarImage:Lorg/rbmain/messenger/ImageReceiver;
     if-eqz v0, :codesync_orbit_return
@@ -1208,14 +1208,14 @@ def patch_dialog_cell_orbit():
 
     const-wide/16 v2, 0x960
     rem-long v0, v0, v2
-    long-to-float v15, v0
+    long-to-float v12, v0
 
     const v0, 0x3e19999a
-    mul-float/2addr v15, v0
+    mul-float/2addr v12, v0
 
     move-object/from16 v0, p1
     move-object v1, v8
-    move v2, v15
+    move v2, v12
     const v3, 0x42960000
     const/4 v4, 0x0
     move-object v5, v13
