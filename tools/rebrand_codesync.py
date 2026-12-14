@@ -1411,7 +1411,27 @@ patch_profile_code_rain()
 patch_login_logo_loading()
 
 
-def print_codesync_profile_diagnostics():
+def 
+def print_codesync_profile_overlay_targets():
+    for folder in root.glob("smali*"):
+        for name in ("ProfileActivity$TopView.smali", "ProfileActivity$17.smali", "ProfileActivity$18.smali", "ProfileActivity$19.smali"):
+            path = folder / "org" / "rbmain" / "ui" / name
+            if not path.is_file():
+                continue
+            lines = path.read_text(encoding="utf-8").splitlines()
+            print("CODESYNC_PROFILE_TARGET_FILE", path.relative_to(root))
+            for i, line in enumerate(lines):
+                if line.startswith(".method ") and any(x in line for x in ("<init>", "onDraw", "dispatchDraw", "onMeasure", "onLayout")):
+                    end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 80)
+                    print("CODESYNC_PROFILE_TARGET_METHOD", line)
+                    for context in lines[i:min(end + 1, i + 100)]:
+                        print("CODESYNC_PROFILE_TARGET_LINE", context)
+    for layout in res.glob("layout*/main_tab_fragment.xml"):
+        print("CODESYNC_MAIN_TAB_LAYOUT", layout.relative_to(res))
+
+
+print_codesync_profile_diagnostics()
+print_codesync_profile_overlay_targets():
     profile_path = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali").is_file()), None)
     if profile_path is not None:
         lines = profile_path.read_text(encoding="utf-8").splitlines()
