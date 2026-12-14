@@ -40,7 +40,7 @@ jobs:
           test -s files/Rubika_4_0_5.apk
           java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
 
-      - name: Apply CodeSync identity and developer theme
+      - name: Apply complete CodeSync branding and developer theme
         run: python3 tools/rebrand_codesync.py work/codesync
 
       - name: Build unsigned APK
@@ -51,15 +51,15 @@ jobs:
       - name: Align and sign APK
         run: |
           mkdir -p dist
-          keytool -genkeypair -v -keystore codesync-release.keystore -storepass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -keypass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -alias codesync -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CodeSync, OU=Mobile, O=CodeSync, L=Unknown, ST=Unknown, C=US"
+          keytool -genkeypair -v -keystore codesync-release.keystore -storepass "\${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -keypass "\${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -alias codesync -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CodeSync, OU=Mobile, O=CodeSync, L=Unknown, ST=Unknown, C=US"
           zipalign -f -p 4 dist/CodeSync-unsigned.apk dist/CodeSync-aligned.apk
-          apksigner sign --ks codesync-release.keystore --ks-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --key-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --out dist/CodeSync.apk dist/CodeSync-aligned.apk
+          apksigner sign --ks codesync-release.keystore --ks-pass pass:"\${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --key-pass pass:"\${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --out dist/CodeSync.apk dist/CodeSync-aligned.apk
           apksigner verify --verbose dist/CodeSync.apk
           sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
 
       - name: Publish APK to GitHub Releases
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="codesync-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" dist/CodeSync.apk dist/CodeSync.apk.sha256 --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CodeSync Android Build ${{ github.run_number }}" --notes "Automated CodeSync APK build. APK signature verification completed successfully."
+          TAG="codesync-build-\${{ github.run_number }}-\${{ github.run_attempt }}"
+          gh release create "$TAG" dist/CodeSync.apk dist/CodeSync.apk.sha256 --repo "\${{ github.repository }}" --target "\${{ github.sha }}" --title "CodeSync Android Build \${{ github.run_number }}" --notes "Full CodeSync rebrand: localized app name, user-facing strings, launcher artwork, dark developer theme, and verified APK signature."
