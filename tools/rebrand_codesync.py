@@ -693,6 +693,44 @@ def light_theme_color(key):
         return "#009F7A"
     if key.startswith("avatar_nameInMessage"):
         return "#008F70"
+    if key.startswith("avatar_"):
+        if "Selector" in key:
+            return "#EAF5F1"
+        if "Icon" in key:
+            return "#009F7A"
+        return "#DDF5E8"
+    if key.startswith("chats_"):
+        if "UnreadActiveBackground" in key or "unreadCounter" in key or "onlineCircle" in key:
+            return "#009F7A"
+        if "UnreadUnactiveBackground" in key or "Background" in key or "Pressed" in key or "archive" in key.lower():
+            return "#EEF2F5"
+        if "Name" in key or "Message" in key:
+            return "#17212B"
+        if "draft" in key:
+            return "#008F70"
+        if "Check" in key:
+            return "#168A68"
+        if "Clock" in key:
+            return "#8492A6"
+        return "#64748B"
+    if key.startswith("dialog"):
+        if "Background" in key or "Selector" in key:
+            return "#FFFFFF" if "Background" in key else "#EAF5F1"
+        if "Gray" in key or "Hint" in key:
+            return "#718096"
+        if any(part in key for part in ("Blue", "Link", "Icon", "Button", "Progress", "Check", "Radio", "Floating")):
+            return "#009F7A"
+        return "#17212B"
+    if key.startswith(("switch", "radio", "progressCircle", "fastScroll", "groupcreate_cursor")):
+        return "#009F7A"
+    if key.startswith("player_"):
+        return "#8492A6" if "time" in key.lower() else "#009F7A"
+    if key.startswith("featuredStickers_"):
+        return "#009F7A"
+    if key == "key_graySectionText":
+        return "#718096"
+    if key.startswith("inappPlayer"):
+        return "#17212B" if "Title" in key or "Close" in key else "#009F7A"
     if key.startswith("statisticChartLine_"):
         return "#60A5FA" if "blue" in key else "#009F7A"
     if key.startswith("color_"):
