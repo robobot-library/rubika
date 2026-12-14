@@ -6,6 +6,15 @@ from PIL import Image, ImageDraw
 root = Path(sys.argv[1]).resolve()
 res = root / "res"
 assets = root / "assets"
+PACKAGE_OLD = "app.rbmain.a"
+PACKAGE_NEW = "com.codesync.messenger"
+
+manifest_path = root / "AndroidManifest.xml"
+manifest_content = manifest_path.read_text(encoding="utf-8")
+if f'package="{PACKAGE_OLD}"' not in manifest_content:
+    raise RuntimeError("Original Android package identifier was not found")
+manifest_content = manifest_content.replace(PACKAGE_OLD, PACKAGE_NEW)
+manifest_path.write_text(manifest_content, encoding="utf-8")
 
 BG = "#0B1020"
 BG_DARK = "#070B16"
@@ -93,6 +102,7 @@ for path in root.glob("smali*"):
             original = smali_file.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
+        original = original.replace(PACKAGE_OLD, PACKAGE_NEW)
         updated = replace_smali_display_literals(original)
         if updated != original:
             smali_file.write_text(updated, encoding="utf-8")
@@ -534,17 +544,12 @@ def make_icon(size, foreground=False):
     return image
 
 
-launcher = res / "mipmap" / "ic_launcher.png"
-if launcher.exists():
-    with Image.open(launcher) as original:
-        size = original.size
-    make_icon(max(size), foreground=False).resize(size, Image.Resampling.LANCZOS).save(launcher)
-
-for path in res.rglob("ic_launcher_foreground.png"):
+for launcher in res.rglob("ic_launcher*.png"):
     try:
-        with Image.open(path) as original:
+        with Image.open(launcher) as original:
             size = original.size
-        make_icon(max(size), foreground=True).resize(size, Image.Resampling.LANCZOS).save(path)
+        foreground = launcher.name == "ic_launcher_foreground.png"
+        make_icon(max(size), foreground=foreground).resize(size, Image.Resampling.LANCZOS).save(launcher)
     except OSError:
         continue
 
@@ -591,8 +596,13 @@ if '<string name="AppNamePerLanguage">کدسینک</string>' not in fa_strings:
     raise RuntimeError("Persian launcher label validation failed")
 if '<string name="AppNamePerLanguage">CodeSync</string>' not in en_strings:
     raise RuntimeError("Default launcher label validation failed")
-if not (res / "mipmap" / "ic_launcher.png").is_file():
+if not any(res.rglob("ic_launcher.png")):
     raise RuntimeError("CodeSync launcher icon is missing")
+
+if PACKAGE_NEW not in manifest_path.read_text(encoding="utf-8"):
+    raise RuntimeError("CodeSync Android package identifier validation failed")
+if PACKAGE_OLD in manifest_path.read_text(encoding="utf-8"):
+    raise RuntimeError("Original Android package identifier remains in the manifest")
 if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_file():
     raise RuntimeError("CodeSync day/night themes are missing")
 
