@@ -1338,7 +1338,7 @@ def patch_profile_code_rain():
     if "private drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
         rain_method = r"""
 .method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
-    .locals 20
+    .locals 16
 
     iget-object v0, p0, Lorg/rbmain/ui/ProfileActivity$TopView;->codesyncRainPaint:Landroid/graphics/Paint;
     if-nez v0, :codesync_rain_paint_ready
@@ -1388,21 +1388,6 @@ def patch_profile_code_rain():
     if-lez v4, :codesync_rain_return
     if-lez v5, :codesync_rain_return
 
-    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
-    move-result v15
-    const/4 v16, 0x0
-    move v17, v2
-    int-to-float v17, v17
-    const/high16 v18, 0x41f00000
-    invoke-static {v18}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
-    move-result v18
-    int-to-float v18, v18
-    const/high16 v19, 0x42e80000
-    invoke-static {v19}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
-    move-result v19
-    int-to-float v19, v19
-    invoke-virtual {p1, v16, v18, v17, v19}, Landroid/graphics/Canvas;->clipRect(FFFF)Z
-
     div-int v6, v2, v4
     add-int/lit8 v6, v6, 0x1
     add-int v1, v3, v5
@@ -1415,6 +1400,21 @@ def patch_profile_code_rain():
     div-long/2addr v8, v10
     long-to-int v7, v8
     move-object/from16 v8, p1
+
+    invoke-virtual {v8}, Landroid/graphics/Canvas;->save()I
+    move-result v15
+    const/4 v9, 0x0
+    const/high16 v10, 0x41f00000
+    invoke-static {v10}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v10
+    int-to-float v10, v10
+    move v11, v2
+    int-to-float v11, v11
+    const/high16 v12, 0x42e80000
+    invoke-static {v12}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v12
+    int-to-float v12, v12
+    invoke-virtual/range {v8 .. v12}, Landroid/graphics/Canvas;->clipRect(FFFF)Z
 
     const-string v2, "01{}[]<>/;:=+-*#"
 
@@ -1455,7 +1455,7 @@ def patch_profile_code_rain():
     goto :codesync_rain_column
 
     :codesync_rain_finish
-    invoke-virtual {p1, v15}, Landroid/graphics/Canvas;->restoreToCount(I)V
+    invoke-virtual {v8, v15}, Landroid/graphics/Canvas;->restoreToCount(I)V
     const-wide/16 v8, 0x78
     invoke-virtual {p0, v8, v9}, Landroid/view/View;->postInvalidateDelayed(J)V
 
