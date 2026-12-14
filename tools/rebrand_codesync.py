@@ -1471,19 +1471,29 @@ def patch_fab_clear_bottom_navigation():
     if contacts_method_end < 0:
         raise RuntimeError("Contacts FAB visibility method end was not found")
     contacts_method = contacts_source[contacts_method_start:contacts_method_end]
-    contacts_anchor = "    :cond_1\n    const/4 v6, 0x0\n    aput v6, v5, v7"
-    contacts_adjustment = (
-        "    :cond_1\n"
-        "    const v6, 0xc28c0000\n"
-        "    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
-        "    move-result v6\n"
-        "    int-to-float v6, v6\n"
-        "    aput v6, v5, v7"
-    )
     if "const v6, 0xc28c0000" not in contacts_method:
-        if contacts_method.count(contacts_anchor) != 1:
-            raise RuntimeError("Contacts FAB visible translation branch was not unique")
-        contacts_method = contacts_method.replace(contacts_anchor, contacts_adjustment, 1)
+        hidden_field = "iget-boolean v6, p0, Lorg/rbmain/ui/ContactsActivity;->floatingHidden:Z"
+        hidden_index = contacts_method.find(hidden_field)
+        if hidden_index < 0:
+            raise RuntimeError("Contacts FAB hidden state reference was not found")
+        branch = re.search(r"if-eqz v6, :(cond_[A-Za-z0-9_]+)", contacts_method[hidden_index:])
+        if not branch:
+            raise RuntimeError("Contacts FAB visible branch was not found")
+        branch_label = branch.group(1)
+        visible_branch = re.compile(
+            r"(?m)^(?P<label>\s*:" + re.escape(branch_label) + r"\s*\n)\s*const/4 v6, 0x0\s*$"
+        )
+        match = visible_branch.search(contacts_method)
+        if not match:
+            raise RuntimeError("Contacts FAB visible translation instruction was not found")
+        contacts_adjustment = (
+            match.group("label")
+            + "    const v6, 0xc28c0000\n"
+            + "    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
+            + "    move-result v6\n"
+            + "    int-to-float v6, v6"
+        )
+        contacts_method = contacts_method[:match.start()] + contacts_adjustment + contacts_method[match.end():]
         contacts_source = contacts_source[:contacts_method_start] + contacts_method + contacts_source[contacts_method_end:]
         contacts_path.write_text(contacts_source, encoding="utf-8")
 
