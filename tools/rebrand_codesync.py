@@ -1338,7 +1338,7 @@ def patch_profile_code_rain():
     if "private drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
         rain_method = r"""
 .method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
-    .locals 16
+    .locals 15
 
     iget-object v0, p0, Lorg/rbmain/ui/ProfileActivity$TopView;->codesyncRainPaint:Landroid/graphics/Paint;
     if-nez v0, :codesync_rain_paint_ready
@@ -1402,7 +1402,6 @@ def patch_profile_code_rain():
     move-object/from16 v8, p1
 
     invoke-virtual {v8}, Landroid/graphics/Canvas;->save()I
-    move-result v15
     const/4 v9, 0x0
     const/high16 v10, 0x41f00000
     invoke-static {v10}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
@@ -1455,7 +1454,7 @@ def patch_profile_code_rain():
     goto :codesync_rain_column
 
     :codesync_rain_finish
-    invoke-virtual {v8, v15}, Landroid/graphics/Canvas;->restoreToCount(I)V
+    invoke-virtual {v8}, Landroid/graphics/Canvas;->restore()V
     const-wide/16 v8, 0x78
     invoke-virtual {p0, v8, v9}, Landroid/view/View;->postInvalidateDelayed(J)V
 
