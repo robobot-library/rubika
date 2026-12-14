@@ -712,17 +712,14 @@ replace_pngs("ic_login_logo.png", make_horizontal_logo)
 replace_pngs("ic_login_logo_kids.png", make_horizontal_logo)
 replace_pngs("ic_rubino_logo.png", make_horizontal_logo)
 replace_pngs("logo_middle.png", lambda size: make_square_logo(max(size)))
-replace_pngs("ic_logo_start_popup.png", lambda size: make_square_logo(max(size)))
-replace_pngs("ic_logo_update_dialog.png", lambda size: make_square_logo(max(size)))
+replace_pngs("passcode_logo.png", lambda size: make_square_logo(max(size)))
+replace_pngs("book_logo.png", lambda size: make_square_logo(max(size)))
 replace_pngs("ic_notif.png", lambda size: make_notification_logo(max(size)))
 replace_pngs("notification.png", lambda size: make_notification_logo(max(size)))
-replace_pngs("logo_avatar.png", lambda size: make_square_logo(max(size)))
 
 
 obsolete_logo_vectors = (
     res / "drawable-anydpi-v21" / "ic_home_logo.xml",
-    res / "drawable-anydpi-v21" / "ic_logo_start_popup.xml",
-    res / "drawable-anydpi-v21" / "ic_logo_update_dialog.xml",
     res / "drawable-xxxhdpi-v21" / "ic_login_logo.xml",
     res / "drawable-anydpi-v24" / "ic_notif.xml",
 )
@@ -737,7 +734,7 @@ bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
     '    <corners android:radius="24dp" />\n'
-    '    <gradient android:angle="270" android:startColor="#F21A2B45" android:centerColor="#F0122037" android:endColor="#F20B1427" />\n'
+    '    <gradient android:angle="270" android:startColor="#D91A2B45" android:centerColor="#D1111E32" android:endColor="#C90B1427" />\n'
     '    <stroke android:width="1dp" android:color="#664DE8C6" />\n'
     '    <padding android:left="3dp" android:top="2dp" android:right="3dp" android:bottom="2dp" />\n'
     '</shape>\n',
@@ -748,7 +745,7 @@ tab_ripple_drawable = res / "drawable-v21" / "codesync_tab_ripple.xml"
 tab_ripple_drawable.parent.mkdir(parents=True, exist_ok=True)
 tab_ripple_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#443DE5C2">\n'
+    '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#554DE8C6">\n'
     '    <item android:drawable="@android:color/transparent" />\n'
     '</ripple>\n',
     encoding="utf-8",
@@ -760,19 +757,19 @@ if not main_tabs.is_file():
 main_tabs.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"\n'
-    '    android:id="@+id/container"\n'
+    '    android:id="@id/container"\n'
     '    android:layout_width="match_parent"\n'
     '    android:layout_height="match_parent"\n'
     '    android:clipChildren="false"\n'
     '    android:clipToPadding="false">\n'
     '    <FrameLayout\n'
-    '        android:id="@+id/fragmentContrainer"\n'
+    '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
     '        android:layout_marginBottom="86dp"\n'
     '        android:animateLayoutChanges="true" />\n'
     '    <ir.appp.ui.view.TabLayoutWrapper\n'
-    '        android:id="@+id/tabLayout"\n'
+    '        android:id="@id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="62dp"\n'
@@ -812,13 +809,13 @@ cell_tab.write_text(
     '        android:gravity="center"\n'
     '        android:background="@android:color/transparent">\n'
     '        <ImageView\n'
-    '            android:id="@+id/imageView"\n'
+    '            android:id="@id/imageView"\n'
     '            android:layout_width="27dp"\n'
     '            android:layout_height="24dp"\n'
     '            android:scaleType="fitCenter"\n'
     '            android:src="@drawable/ic_tab_chat" />\n'
     '        <TextView\n'
-    '            android:id="@+id/textView"\n'
+    '            android:id="@id/textView"\n'
     '            android:layout_width="wrap_content"\n'
     '            android:layout_height="wrap_content"\n'
     '            android:layout_marginTop="2dp"\n'
@@ -831,7 +828,7 @@ cell_tab.write_text(
     '            android:text="رسانه" />\n'
     '    </LinearLayout>\n'
     '    <TextView\n'
-    '        android:id="@+id/textViewNumber"\n'
+    '        android:id="@id/textViewNumber"\n'
     '        android:layout_width="wrap_content"\n'
     '        android:layout_height="wrap_content"\n'
     '        android:layout_gravity="top|end"\n'
