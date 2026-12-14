@@ -83,13 +83,18 @@ jobs:
             adb install -r dist/CodeSync.apk
             adb shell monkey -p com.codesync.messenger 1
             sleep 20
-            APP_PID="$(adb shell pidof com.codesync.messenger | tr -d '\r')"
-            test -n "$APP_PID"
+            APP_PID="$(adb shell pidof com.codesync.messenger | tr -d '\r' || true)"
             printf '%s\n' "$APP_PID" > dist/CodeSync-emulator.pid
-            adb logcat -d -t 12000 --pid="$APP_PID" > dist/CodeSync-emulator.log
+            adb logcat -d -t 20000 > dist/CodeSync-emulator.log
+            if [ -z "$APP_PID" ]; then
+              echo "CodeSync process is not alive after launch; recent crash diagnostics:"
+              grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|am_anr|Process: com\.codesync|Fatal signal|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError" dist/CodeSync-emulator.log | tail -n 240 || true
+              echo "Full logcat saved to dist/CodeSync-emulator.log"
+              exit 1
+            fi
             if grep -Fq "FATAL EXCEPTION" dist/CodeSync-emulator.log; then
-              cat dist/CodeSync-emulator.log
-              echo "CodeSync crashed during emulator startup"
+              grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|Process: com\.codesync" dist/CodeSync-emulator.log | tail -n 240
+              echo "CodeSync reported a fatal exception during emulator startup"
               exit 1
             fi
             echo "CodeSync installed, launched, and remained alive after emulator startup."
