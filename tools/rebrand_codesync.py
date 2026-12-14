@@ -1412,38 +1412,41 @@ patch_login_logo_loading()
 
 
 def print_codesync_profile_diagnostics():
-    profile_candidates = []
-    for folder in root.glob("smali*"):
-        for relative in (
-            "org/rbmain/ui/ProfileActivity.smali",
-            "org/rbmain/ui/ProfileActivity$AvatarImageView.smali",
-            "ir/appp/ui/view/TabLayoutWrapper.smali",
-            "org/rbmain/ui/LaunchActivity.smali",
-            "org/rbmain/ui/Components/FloatingActionButton.smali",
-            "org/rbmain/ui/Components/FloatingActionButton$1.smali",
-        ):
-            candidate = folder / relative
-            if candidate.is_file():
-                profile_candidates.append(candidate)
-    for path in profile_candidates:
-        print("CODESYNC_DIAGNOSTIC_FILE", path.relative_to(root))
-        lines = path.read_text(encoding="utf-8").splitlines()
+    profile_path = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali").is_file()), None)
+    if profile_path is not None:
+        lines = profile_path.read_text(encoding="utf-8").splitlines()
         for i, line in enumerate(lines):
-            if line.startswith(".method "):
-                print("CODESYNC_DIAGNOSTIC_METHOD", path.relative_to(root), line)
-        if "ProfileActivity.smali" in path.name:
-            hits = [i for i, line in enumerate(lines) if "AvatarImageView" in line or "addView" in line or "setLayoutParams" in line]
-            for hit in hits[:100]:
-                print("CODESYNC_DIAGNOSTIC_PROFILE_CONTEXT", path.relative_to(root), hit + 1)
-                for context in lines[max(0, hit - 5):min(len(lines), hit + 9)]:
-                    print("CODESYNC_DIAGNOSTIC_PROFILE_LINE", context)
-        if "AvatarImageView.smali" in path.name:
-            for i, line in enumerate(lines):
-                if line.startswith(".method ") and any(x in line for x in ("<init>", "onDraw", "onMeasure", "onLayout", "onAttachedToWindow")):
-                    end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 70)
-                    print("CODESYNC_DIAGNOSTIC_AVATAR_METHOD", line)
-                    for context in lines[i:min(end + 1, i + 100)]:
-                        print("CODESYNC_DIAGNOSTIC_AVATAR_LINE", context)
+            if "iput-object" in line and "->avatarContainer:" in line:
+                print("CODESYNC_PROFILE_CONTAINER_BEGIN", i + 1)
+                for context in lines[max(0, i - 45):min(len(lines), i + 90)]:
+                    print("CODESYNC_PROFILE_CONTAINER_LINE", context)
+                print("CODESYNC_PROFILE_CONTAINER_END")
+            if "iput-object" in line and "->avatarContainer2:" in line:
+                print("CODESYNC_PROFILE_CONTAINER2_BEGIN", i + 1)
+                for context in lines[max(0, i - 30):min(len(lines), i + 75)]:
+                    print("CODESYNC_PROFILE_CONTAINER2_LINE", context)
+                print("CODESYNC_PROFILE_CONTAINER2_END")
+    for folder in root.glob("smali*"):
+        tab = folder / "ir" / "appp" / "ui" / "view" / "TabLayoutWrapper.smali"
+        if tab.is_file():
+            print("CODESYNC_TAB_WRAPPER_BEGIN")
+            for line in tab.read_text(encoding="utf-8").splitlines()[:100]:
+                print("CODESYNC_TAB_WRAPPER_LINE", line)
+            print("CODESYNC_TAB_WRAPPER_END")
+    candidates = []
+    for folder in root.glob("smali*"):
+        candidates.extend(path for path in folder.rglob("*.smali") if "DialogsActivity" in path.name or "FloatingActionButton" in path.name or "FloatingButton" in path.name)
+    for candidate in candidates[:50]:
+        text = candidate.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        relevant = [i for i, line in enumerate(lines) if re.search(r"floating|Floating|fab|FAB", line)]
+        if relevant:
+            print("CODESYNC_FAB_FILE", candidate.relative_to(root))
+            for hit in relevant[:30]:
+                print("CODESYNC_FAB_CONTEXT_BEGIN", hit + 1)
+                for context in lines[max(0, hit - 6):min(len(lines), hit + 10)]:
+                    print("CODESYNC_FAB_LINE", context)
+                print("CODESYNC_FAB_CONTEXT_END")
 
 
 print_codesync_profile_diagnostics()
