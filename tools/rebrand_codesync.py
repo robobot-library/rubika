@@ -1022,13 +1022,27 @@ for layout_dir in res.glob("layout*"):
             continue
         if not re.search(r"chat|dialog|list|main|profile|user", layout_file.stem, re.IGNORECASE):
             continue
-        for match in re.finditer(r'<(?P<tag>[A-Za-z0-9_.]+)\\b(?P<attrs>[^>]*?android:id="@(?:\\+)?id/(?P<id>[^"]+)"[^>]*)>', layout_text, re.DOTALL):
+        for match in re.finditer(r'<(?P<tag>[A-Za-z0-9_.]+)[^>]*android:id="@(?:\+)?id/(?P<id>[^"]+)"[^>]*>', layout_text, re.DOTALL):
             view_id = match.group("id")
             tag = match.group("tag")
-            if re.search(r"image|avatar|photo|profile|user|account|sender|receiver|chat", view_id + " " + tag, re.IGNORECASE):
+            if tag.lower().endswith("imageview") or re.search(r"image|avatar|photo|profile|user|account|sender|receiver|chat", view_id, re.IGNORECASE):
                 layout_candidates.append(f"{layout_file.relative_to(res)}:{tag}:{view_id}")
-for candidate in layout_candidates[:160]:
+for candidate in layout_candidates[:240]:
     print("CODESYNC_AVATAR_LAYOUT_CANDIDATE", candidate)
+
+for layout_dir in res.glob("layout*"):
+    if not layout_dir.is_dir():
+        continue
+    for layout_file in layout_dir.glob("*.xml"):
+        try:
+            layout_text = layout_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for logo_name in ("ic_home_logo", "ic_login_logo"):
+            if f"@drawable/{logo_name}" in layout_text:
+                for line in layout_text.splitlines():
+                    if f"@drawable/{logo_name}" in line:
+                        print("CODESYNC_LOGO_LAYOUT_REFERENCE", logo_name, layout_file.relative_to(res), line.strip()[:260])
 
 for smali_dir in root.glob("smali*"):
     if not smali_dir.is_dir():
