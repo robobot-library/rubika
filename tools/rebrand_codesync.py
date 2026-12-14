@@ -578,6 +578,18 @@ for launcher in res.rglob("ic_launcher*.png"):
     except OSError:
         continue
 
+
+qr_logo_svg = res / "raw" / "qr_logo.svg"
+if qr_logo_svg.is_file():
+    qr_logo_svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">\n'
+        '    <rect x="5" y="5" width="140" height="140" rx="34" fill="#0B1020" />\n'
+        '    <path d="M62 42L30 75L62 108M88 42L120 75L88 108" fill="none" stroke="#00D9A6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />\n'
+        '    <path d="M86 39L65 111" fill="none" stroke="#EAF2FF" stroke-width="8" stroke-linecap="round" />\n'
+        '</svg>\n',
+        encoding="utf-8",
+    )
+
 vector = res / "drawable-anydpi-v21" / "ic_launcher_foreground.xml"
 if vector.exists():
     vector.write_text(
