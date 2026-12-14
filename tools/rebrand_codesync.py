@@ -1411,7 +1411,46 @@ patch_profile_code_rain()
 patch_login_logo_loading()
 
 
-def print_codesync_header_method_context():
+def 
+def print_codesync_profile_diagnostics():
+    profile_candidates = []
+    for folder in root.glob("smali*"):
+        for relative in (
+            "org/rbmain/ui/ProfileActivity.smali",
+            "org/rbmain/ui/ProfileActivity$AvatarImageView.smali",
+            "ir/appp/ui/view/TabLayoutWrapper.smali",
+            "org/rbmain/ui/LaunchActivity.smali",
+            "org/rbmain/ui/Components/FloatingActionButton.smali",
+            "org/rbmain/ui/Components/FloatingActionButton$1.smali",
+        ):
+            candidate = folder / relative
+            if candidate.is_file():
+                profile_candidates.append(candidate)
+    for path in profile_candidates:
+        print("CODESYNC_DIAGNOSTIC_FILE", path.relative_to(root))
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith(".method "):
+                print("CODESYNC_DIAGNOSTIC_METHOD", path.relative_to(root), line)
+        if "ProfileActivity.smali" in path.name:
+            hits = [i for i, line in enumerate(lines) if "AvatarImageView" in line or "addView" in line or "setLayoutParams" in line]
+            for hit in hits[:100]:
+                print("CODESYNC_DIAGNOSTIC_PROFILE_CONTEXT", path.relative_to(root), hit + 1)
+                for context in lines[max(0, hit - 5):min(len(lines), hit + 9)]:
+                    print("CODESYNC_DIAGNOSTIC_PROFILE_LINE", context)
+        if "AvatarImageView.smali" in path.name:
+            for i, line in enumerate(lines):
+                if line.startswith(".method ") and any(x in line for x in ("<init>", "onDraw", "onMeasure", "onLayout", "onAttachedToWindow")):
+                    end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 70)
+                    print("CODESYNC_DIAGNOSTIC_AVATAR_METHOD", line)
+                    for context in lines[i:min(end + 1, i + 100)]:
+                        print("CODESYNC_DIAGNOSTIC_AVATAR_LINE", context)
+
+
+print_codesync_profile_diagnostics()
+
+
+print_codesync_header_method_context():
     targets = (
         ("ToolbarMaker.smali", "0x7f08036a"),
         ("ActionBar.smali", "0x7f08036a"),
