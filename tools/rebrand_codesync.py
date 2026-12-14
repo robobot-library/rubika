@@ -675,56 +675,43 @@ def make_home_wordmark(size):
     width, height = size
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    padding_x = max(3, int(height * 0.16))
-    padding_y = max(1, int(height * 0.055))
-    font_size = max(8, int(height * 0.68))
+    font_size = max(9, int(height * 0.82))
     font = load_font(font_size, True)
-    try:
-        sync_width = draw.textlength("سینک", font=font, direction="rtl", language="fa")
-        code_width = draw.textlength("کد", font=font, direction="rtl", language="fa")
-        sync_bbox = draw.textbbox((0, 0), "سینک", font=font, direction="rtl", language="fa")
-        code_bbox = draw.textbbox((0, 0), "کد", font=font, direction="rtl", language="fa")
-    except (TypeError, ValueError):
-        sync_width = draw.textlength("سینک", font=font)
-        code_width = draw.textlength("کد", font=font)
-        sync_bbox = draw.textbbox((0, 0), "سینک", font=font)
-        code_bbox = draw.textbbox((0, 0), "کد", font=font)
-    available = max(1, width - padding_x * 2)
-    while sync_width + code_width > available and font_size > 7:
+
+    def measure(value):
+        try:
+            return draw.textlength(value, font=font, direction="rtl", language="fa")
+        except (TypeError, ValueError):
+            return draw.textlength(value, font=font)
+
+    def bounds(value):
+        try:
+            return draw.textbbox((0, 0), value, font=font, direction="rtl", language="fa")
+        except (TypeError, ValueError):
+            return draw.textbbox((0, 0), value, font=font)
+
+    sync_width = measure("سینک")
+    code_width = measure("کد")
+    while sync_width + code_width > width - 4 and font_size > 7:
         font_size -= 1
         font = load_font(font_size, True)
-        try:
-            sync_width = draw.textlength("سینک", font=font, direction="rtl", language="fa")
-            code_width = draw.textlength("کد", font=font, direction="rtl", language="fa")
-            sync_bbox = draw.textbbox((0, 0), "سینک", font=font, direction="rtl", language="fa")
-            code_bbox = draw.textbbox((0, 0), "کد", font=font, direction="rtl", language="fa")
-        except (TypeError, ValueError):
-            sync_width = draw.textlength("سینک", font=font)
-            code_width = draw.textlength("کد", font=font)
-            sync_bbox = draw.textbbox((0, 0), "سینک", font=font)
-            code_bbox = draw.textbbox((0, 0), "کد", font=font)
-    total_width = sync_width + code_width
-    box_width = min(width, int(total_width + padding_x * 2 + 0.5))
-    text_height = max(sync_bbox[3] - sync_bbox[1], code_bbox[3] - code_bbox[1])
-    box_height = min(height, text_height + padding_y * 2)
-    left = max(0, (width - box_width) // 2)
-    top = max(0, (height - box_height) // 2)
-    draw.rounded_rectangle(
-        (left, top, left + box_width - 1, top + box_height - 1),
-        radius=max(3, int(box_height * 0.34)),
-        fill=(238, 245, 251, 242),
-        outline=(0, 170, 130, 170),
-        width=max(1, int(height * 0.018)),
-    )
-    text_y = (height - text_height) // 2 - min(sync_bbox[1], code_bbox[1])
-    try:
-        draw.text((left + padding_x, text_y), "سینک", font=font, fill=(0, 157, 116, 255), direction="rtl", language="fa")
-        draw.text((left + padding_x + sync_width, text_y), "کد", font=font, fill=(11, 16, 32, 255), direction="rtl", language="fa")
-    except (TypeError, ValueError):
-        draw.text((left + padding_x, text_y), "سینک", font=font, fill=(0, 157, 116, 255))
-        draw.text((left + padding_x + sync_width, text_y), "کد", font=font, fill=(11, 16, 32, 255))
-    return image
+        sync_width = measure("سینک")
+        code_width = measure("کد")
 
+    sync_bbox = bounds("سینک")
+    code_bbox = bounds("کد")
+    text_height = max(sync_bbox[3] - sync_bbox[1], code_bbox[3] - code_bbox[1])
+    text_y = max(0, (height - text_height) // 2 - min(sync_bbox[1], code_bbox[1]))
+    text_x = max(1, (width - sync_width - code_width) / 2)
+
+    try:
+        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 217, 166, 255), direction="rtl", language="fa")
+        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(18, 24, 35, 255), direction="rtl", language="fa")
+    except (TypeError, ValueError):
+        draw.text((text_x, text_y), "سینک", font=font, fill=(0, 217, 166, 255))
+        draw.text((text_x + sync_width, text_y), "کد", font=font, fill=(18, 24, 35, 255))
+
+    return image
 
 def make_square_logo(size):
     image = Image.new("RGBA", (size, size), (11, 16, 32, 255))
@@ -799,10 +786,10 @@ bottom_nav_drawable.parent.mkdir(parents=True, exist_ok=True)
 bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="28dp" />\n'
-    '    <gradient android:angle="270" android:startColor="#B91A2B45" android:centerColor="#A6111E32" android:endColor="#B30B1427" />\n'
-    '    <stroke android:width="1dp" android:color="#885DE8C6" />\n'
-    '    <padding android:left="4dp" android:top="2dp" android:right="4dp" android:bottom="2dp" />\n'
+    '    <corners android:radius="32dp" />\n'
+    '    <gradient android:angle="270" android:startColor="#661A2B45" android:centerColor="#55111E32" android:endColor="#660B1427" />\n'
+    '    <stroke android:width="1dp" android:color="#995DE8C6" />\n'
+    '    <padding android:left="5dp" android:top="3dp" android:right="5dp" android:bottom="2dp" />\n'
     '</shape>\n',
     encoding="utf-8",
 )
@@ -820,6 +807,18 @@ tab_ripple_drawable.write_text(
     '    </item>\n'
     '    <item android:drawable="@android:color/transparent" />\n'
     '</ripple>\n',
+    encoding="utf-8",
+)
+
+
+
+tab_item_drawable = res / "drawable" / "codesync_tab_item.xml"
+tab_item_drawable.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\\n'
+    '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\\n'
+    '    <corners android:radius="22dp" />\\n'
+    '    <solid android:color="#00000000" />\\n'
+    '</shape>\\n',
     encoding="utf-8",
 )
 
@@ -853,25 +852,26 @@ main_tabs.write_text(
     '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
-    '        android:layout_marginBottom="82dp"\n'
+    '        android:layout_marginBottom="0dp"\n'
     '        android:animateLayoutChanges="true" />\n'
     '    <ir.appp.ui.view.TabLayoutWrapper\n'
     '        android:id="@id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="52dp"\n'
-    '        android:layout_marginStart="26dp"\n'
-    '        android:layout_marginEnd="26dp"\n'
-    '        android:layout_marginBottom="18dp"\n'
+    '        android:layout_marginStart="24dp"\n'
+    '        android:layout_marginEnd="24dp"\n'
+    '        android:layout_marginBottom="12dp"\n'
     '        android:background="@drawable/codesync_bottom_nav"\n'
-    '        android:elevation="22dp"\n'
+    '        android:elevation="24dp"\n'
     '        android:hapticFeedbackEnabled="true"\n'
     '        android:clipToPadding="false"\n'
     '        android:paddingStart="4dp"\n'
     '        android:paddingEnd="4dp"\n'
     '        app:tabGravity="fill"\n'
     '        app:tabIndicatorColor="@android:color/transparent"\n'
-    '        app:tabIndicatorHeight="0dp"\n'
+    '        app:tabIndicatorHeight="0dp"
+        app:tabBackground="@drawable/codesync_tab_item"\n'
     '        app:tabMaxWidth="0dp"\n'
     '        app:tabMode="fixed"\n'
     '        app:tabPaddingEnd="0dp"\n'
@@ -1009,6 +1009,33 @@ if not home_logo_pngs or not login_logo_pngs or not rubino_logo_pngs or not noti
     raise RuntimeError("One or more CodeSync logo assets are missing")
 if not all(path.is_file() for path in rubino_vectors):
     raise RuntimeError("CodeSync navigation vector icons are missing")
+
+
+layout_candidates = []
+for layout_dir in res.glob("layout*"):
+    if not layout_dir.is_dir():
+        continue
+    for layout_file in layout_dir.glob("*.xml"):
+        try:
+            layout_text = layout_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if not re.search(r"chat|dialog|list|main|profile|user", layout_file.stem, re.IGNORECASE):
+            continue
+        for match in re.finditer(r'<(?P<tag>[A-Za-z0-9_.]+)\\b(?P<attrs>[^>]*?android:id="@(?:\\+)?id/(?P<id>[^"]+)"[^>]*)>', layout_text, re.DOTALL):
+            view_id = match.group("id")
+            tag = match.group("tag")
+            if re.search(r"image|avatar|photo|profile|user|account|sender|receiver|chat", view_id + " " + tag, re.IGNORECASE):
+                layout_candidates.append(f"{layout_file.relative_to(res)}:{tag}:{view_id}")
+for candidate in layout_candidates[:160]:
+    print("CODESYNC_AVATAR_LAYOUT_CANDIDATE", candidate)
+
+for smali_dir in root.glob("smali*"):
+    if not smali_dir.is_dir():
+        continue
+    for smali_file in smali_dir.rglob("*.smali"):
+        if re.search(r"Avatar|ChatList|DialogCell|ChatCell|ProfileImage|AvatarImageView", smali_file.name, re.IGNORECASE):
+            print("CODESYNC_AVATAR_CLASS_CANDIDATE", smali_file.relative_to(root))
 
 legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
 for path in res.rglob("*.xml"):
