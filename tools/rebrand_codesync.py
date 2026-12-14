@@ -751,6 +751,21 @@ tab_ripple_drawable.write_text(
     encoding="utf-8",
 )
 
+
+rubino_tab_vectors = res / "drawable-anydpi-v21"
+rubino_tab_vectors.mkdir(parents=True, exist_ok=True)
+codesync_tab_vector = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n'
+    '    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.2,5L3.5,12L8.2,19" />\n'
+    '    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15.8,5L20.5,12L15.8,19" />\n'
+    '    <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M14,4.5L10,19.5" />\n'
+    '</vector>\n'
+)
+for name in ("ic_rubino_fill.xml", "ic_rubino_outline.xml"):
+    (rubino_tab_vectors / name).write_text(codesync_tab_vector, encoding="utf-8")
+
+
 main_tabs = res / "layout" / "main_tab_fragment.xml"
 if not main_tabs.is_file():
     raise RuntimeError("Main tab layout was not found")
@@ -766,13 +781,13 @@ main_tabs.write_text(
     '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
-    '        android:layout_marginBottom="86dp"\n'
+    '        android:layout_marginBottom="76dp"\n'
     '        android:animateLayoutChanges="true" />\n'
     '    <ir.appp.ui.view.TabLayoutWrapper\n'
     '        android:id="@id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
-    '        android:layout_height="62dp"\n'
+    '        android:layout_height="54dp"\n'
     '        android:layout_marginStart="13dp"\n'
     '        android:layout_marginEnd="13dp"\n'
     '        android:layout_marginBottom="12dp"\n'
@@ -801,7 +816,7 @@ cell_tab.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"\n'
     '    android:layout_width="match_parent"\n'
-    '    android:layout_height="62dp">\n'
+    '    android:layout_height="54dp">\n'
     '    <LinearLayout\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
@@ -909,8 +924,11 @@ home_logo_pngs = list(res.rglob("ic_home_logo.png"))
 login_logo_pngs = list(res.rglob("ic_login_logo.png"))
 rubino_logo_pngs = list(res.rglob("ic_rubino_logo.png"))
 notification_pngs = list(res.rglob("ic_notif.png"))
+rubino_vectors = [rubino_tab_vectors / "ic_rubino_fill.xml", rubino_tab_vectors / "ic_rubino_outline.xml"]
 if not home_logo_pngs or not login_logo_pngs or not rubino_logo_pngs or not notification_pngs:
     raise RuntimeError("One or more CodeSync logo assets are missing")
+if not all(path.is_file() for path in rubino_vectors):
+    raise RuntimeError("CodeSync navigation vector icons are missing")
 
 legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
 for path in res.rglob("*.xml"):
