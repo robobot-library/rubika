@@ -224,6 +224,36 @@ def m3_color(name):
         "on_error": BG_DARK,
         "on_error_container": TEXT,
     }
+    if match.group(1) == "light":
+        light_values = {
+            "background": "#F4F7F9",
+            "surface": "#FFFFFF",
+            "surface_variant": "#EEF2F5",
+            "on_background": "#17212B",
+            "on_surface": "#17212B",
+            "on_surface_variant": "#64748B",
+            "primary": "#009F7A",
+            "primary_container": "#DDF5E8",
+            "on_primary": "#FFFFFF",
+            "on_primary_container": "#17392D",
+            "inverse_primary": "#00D9A6",
+            "secondary": "#168A68",
+            "secondary_container": "#E3F4EC",
+            "on_secondary": "#FFFFFF",
+            "on_secondary_container": "#17392D",
+            "tertiary": "#3B82C4",
+            "tertiary_container": "#E1EFFB",
+            "on_tertiary": "#FFFFFF",
+            "on_tertiary_container": "#17324B",
+            "outline": "#D7E0E7",
+            "inverse_surface": "#263449",
+            "inverse_on_surface": "#F8FAFC",
+            "error": "#D94B5B",
+            "error_container": "#FCE8EB",
+            "on_error": "#FFFFFF",
+            "on_error_container": "#641F2A",
+        }
+        return light_values.get(match.group(2))
     return values.get(match.group(2))
 
 
@@ -237,6 +267,21 @@ for path in res.glob("values*/*.xml"):
     def color_replace(match):
         name = match.group(2)
         color = COLOR_MAP.get(name) or m3_color(name)
+        if name.endswith("_light") or name in {"design_default_color_background", "design_default_color_surface", "design_default_color_on_background", "design_default_color_on_surface", "design_default_color_on_primary", "design_default_color_on_secondary", "primary_text_default_material_light", "secondary_text_default_material_light", "background_material_light", "background_floating_material_light"}:
+            light_color_map = {
+                "primary_text_default_material_light": "#17212B",
+                "secondary_text_default_material_light": "#64748B",
+                "background_material_light": "#FFFFFF",
+                "background_floating_material_light": "#FFFFFF",
+                "primary_dark_material_light": "#008F70",
+                "design_default_color_background": "#F4F7F9",
+                "design_default_color_surface": "#FFFFFF",
+                "design_default_color_on_background": "#17212B",
+                "design_default_color_on_surface": "#17212B",
+                "design_default_color_on_primary": "#FFFFFF",
+                "design_default_color_on_secondary": "#FFFFFF",
+            }
+            color = light_color_map.get(name, color)
         if color is None:
             return match.group(0)
         return match.group(1) + color + match.group(4)
@@ -460,7 +505,204 @@ THEME_EXACT = {
 }
 
 
-def theme_color(key):
+def light_theme_color(key):
+    explicit = {
+        "windowBackgroundWhite": "#FFFFFF",
+        "windowBackgroundGray": "#F3F6F8",
+        "windowBackgroundChecked": "#E8F4F0",
+        "windowBackgroundWhiteBlackText": "#17212B",
+        "windowBackgroundWhiteGrayText": "#64748B",
+        "windowBackgroundWhiteGrayText2": "#718096",
+        "windowBackgroundWhiteGrayText3": "#8492A6",
+        "windowBackgroundWhiteGrayIcon": "#8492A6",
+        "windowBackgroundWhiteHintText": "#94A3B8",
+        "windowBackgroundWhiteBlueText": "#009F7A",
+        "windowBackgroundWhiteBlueIcon": "#009F7A",
+        "windowBackgroundWhiteBlueHeader": "#009F7A",
+        "windowBackgroundWhiteBlueButton": "#009F7A",
+        "windowBackgroundWhiteLinkText": "#008F70",
+        "windowBackgroundWhiteGreenText2": "#008F70",
+        "dialogBackground": "#FFFFFF",
+        "dialogBackgroundGray": "#F4F7F9",
+        "dialogTextBlack": "#17212B",
+        "dialogTextGray": "#64748B",
+        "dialogTextBlue": "#009F7A",
+        "dialogTextBlue2": "#009F7A",
+        "dialogTextBlue4": "#009F7A",
+        "dialogIcon": "#009F7A",
+        "dialogButton": "#009F7A",
+        "dialogLineProgressBackground": "#E3E9EE",
+        "dialogShadowLine": "#E7EDF1",
+        "actionBarDefault": "#FFFFFF",
+        "actionBarDefaultTitle": "#17212B",
+        "actionBarDefaultIcon": "#009F7A",
+        "actionBarDefaultSubtitle": "#718096",
+        "actionBarDefaultSearch": "#17212B",
+        "actionBarDefaultSearchPlaceholder": "#94A3B8",
+        "actionBarDefaultSubmenuBackground": "#FFFFFF",
+        "actionBarDefaultSubmenuItem": "#17212B",
+        "actionBarDefaultSubmenuItemIcon": "#009F7A",
+        "actionBarDefaultSubmenuSeparator": "#E8EDF1",
+        "actionBarDefaultSelector": "#EAF5F1",
+        "actionBarDefaultSubmenuSelector": "#EAF5F1",
+        "actionBarActionModeDefault": "#F2F6F8",
+        "actionBarActionModeDefaultTop": "#E7EDF1",
+        "actionBarActionModeDefaultIcon": "#009F7A",
+        "actionBarDefaultArchived": "#F2F6F8",
+        "actionBarDefaultArchivedTitle": "#334155",
+        "actionBarDefaultArchivedIcon": "#009F7A",
+        "actionBarTabActiveText": "#009F7A",
+        "actionBarTabUnactiveText": "#8492A6",
+        "actionBarTabLine": "#009F7A",
+        "actionBarTabSelector": "#EAF5F1",
+        "actionBarWhiteSelector": "#EAF5F1",
+        "chat_messagePanelBackground": "#FFFFFF",
+        "chat_wallpaper": "#F4F7F9",
+        "chat_inBubble": "#FFFFFF",
+        "chat_inBubbleSelected": "#E8F2F8",
+        "chat_outBubble": "#DDF5E8",
+        "chat_outBubbleSelected": "#CDEBDD",
+        "chat_inText": "#17212B",
+        "chat_outText": "#17392D",
+        "chat_messageTextOut": "#17392D",
+        "chat_inTimeText": "#8492A6",
+        "chat_outTimeText": "#5B8C76",
+        "chat_inSentClock": "#8492A6",
+        "chat_outSentClock": "#5B8C76",
+        "chat_outSentCheck": "#168A68",
+        "chat_outSentCheckRead": "#009F7A",
+        "chat_inReplyLine": "#009F7A",
+        "chat_outReplyLine": "#168A68",
+        "chat_inReplyNameText": "#008F70",
+        "chat_outReplyNameText": "#168A68",
+        "chat_messagePanelSend": "#009F7A",
+        "chat_messagePanelCursor": "#009F7A",
+        "chat_topPanelLine": "#E3E9EE",
+        "chat_topPanelTitle": "#17212B",
+        "chat_topPanelMessage": "#64748B",
+        "chat_selectedBackground": "#DCEFE8",
+        "chat_serviceBackground": "#E9EEF2",
+        "chat_serviceBackgroundSelected": "#DDE6EC",
+        "chat_serviceText": "#526273",
+        "chat_serviceLink": "#008F70",
+        "chat_serviceIcon": "#009F7A",
+        "chat_inFileBackground": "#EEF2F5",
+        "chat_outFileBackground": "#CDEBDD",
+        "chat_inContactBackground": "#EEF2F5",
+        "chat_outContactBackground": "#CDEBDD",
+        "chat_messageLinkIn": "#008F70",
+        "chat_messageLinkOut": "#168A68",
+        "chat_mediaTimeText": "#FFFFFF",
+        "chats_menuBackground": "#FFFFFF",
+        "chats_menuTopBackgroundCats": "#FFFFFF",
+        "chats_menuTopShadow": "#E6EBEF",
+        "chats_nameMessage": "#17212B",
+        "chats_nameMessage_threeLines": "#17212B",
+        "chats_nameMessageArchived": "#64748B",
+        "chats_nameMessageArchived_threeLines": "#64748B",
+        "chats_draft": "#008F70",
+        "chats_onlineCircle": "#009F7A",
+        "chats_unreadCounter": "#009F7A",
+        "chats_tabUnreadActiveBackground": "#009F7A",
+        "chats_tabUnreadUnactiveBackground": "#E8EDF1",
+        "chats_actionBackground": "#F0F4F6",
+        "chats_actionPressedBackground": "#E1EAEF",
+        "chats_archiveBackground": "#F0F4F6",
+        "chats_archivePinBackground": "#DDF5E8",
+        "chats_sentReadCheck": "#009F7A",
+        "chats_sentCheck": "#168A68",
+        "chats_sentClock": "#8492A6",
+        "profile_title": "#17212B",
+        "profile_tabText": "#526273",
+        "profile_tabSelectedText": "#009F7A",
+        "profile_tabSelectedLine": "#009F7A",
+        "profile_tabSelector": "#EAF5F1",
+        "profile_status": "#718096",
+        "profile_actionBackground": "#F0F4F6",
+        "profile_actionPressedBackground": "#E1EAEF",
+        "profile_actionIcon": "#009F7A",
+        "profile_creatorIcon": "#009F7A",
+        "profile_verifiedCheck": "#009F7A",
+        "profile_verifiedBackground": "#DDF5E8",
+        "graySection": "#EEF2F5",
+        "divider": "#E4EAF0",
+        "dialogLineProgress": "#009F7A",
+        "dialogLineProgressBackground": "#E3E9EE",
+        "dialogFloatingButton": "#009F7A",
+        "inappPlayerTitle": "#17212B",
+        "inappPlayerPlayPause": "#009F7A",
+        "inappPlayerClose": "#17212B",
+    }
+    if key in explicit:
+        return explicit[key]
+    if key.startswith("windowBackgroundWhite"):
+        if any(part in key for part in ("BlueText", "BlueIcon", "LinkText", "GreenText")):
+            return "#009F7A"
+        if "Text" in key or "Title" in key:
+            return "#17212B"
+        if "Icon" in key:
+            return "#718096"
+        return "#FFFFFF"
+    if key.startswith("chat_in"):
+        if any(part in key for part in ("Time", "Duration", "Views")):
+            return "#8492A6"
+        if any(part in key for part in ("Text", "Name", "Title")):
+            return "#17212B"
+        if "Selected" in key:
+            return "#E8F2F8"
+        if any(part in key for part in ("Icon", "Progress", "Seekbar", "Loader", "Cursor", "ReplyLine")):
+            return "#009F7A"
+        if "Background" in key:
+            return "#EEF2F5"
+    if key.startswith("chat_out"):
+        if any(part in key for part in ("Time", "Duration", "Views")):
+            return "#5B8C76"
+        if any(part in key for part in ("Text", "Name", "Title")):
+            return "#17392D"
+        if "Selected" in key:
+            return "#CDEBDD"
+        if any(part in key for part in ("Icon", "Progress", "Seekbar", "Loader", "Cursor", "ReplyLine", "SentCheck")):
+            return "#168A68"
+        if "Background" in key:
+            return "#DDF5E8"
+    if key.startswith("actionBar"):
+        if "Title" in key or "Search" in key:
+            return "#17212B"
+        if any(part in key for part in ("Subtitle", "Unactive", "Placeholder")):
+            return "#8492A6"
+        if "Selector" in key:
+            return "#EAF5F1"
+        if any(part in key for part in ("Line", "Icon")):
+            return "#009F7A"
+        return "#FFFFFF"
+    if key.startswith("chats_menu"):
+        if "Shadow" in key:
+            return "#E6EBEF"
+        if "Icon" in key or "Phone" in key:
+            return "#009F7A"
+        if "Name" in key:
+            return "#17212B"
+        return "#FFFFFF"
+    if key.startswith("profile_"):
+        if any(part in key for part in ("title", "Text")):
+            return "#17212B"
+        if "status" in key:
+            return "#718096"
+        if "Background" in key or "Selector" in key:
+            return "#F0F4F6"
+        return "#009F7A"
+    if key.startswith("avatar_nameInMessage"):
+        return "#008F70"
+    if key.startswith("statisticChartLine_"):
+        return "#60A5FA" if "blue" in key else "#009F7A"
+    if key.startswith("color_"):
+        return "#009F7A" if "green" in key else "#60A5FA"
+    return None
+
+
+def theme_color(key, light=False):
+    if light:
+        return light_theme_color(key)
     if key in THEME_EXACT:
         return THEME_EXACT[key]
     if key.startswith("windowBackgroundWhiteBlueText"):
@@ -531,7 +773,7 @@ for path in assets.glob("*.attheme") if assets.exists() else []:
     for line in lines:
         if "=" in line:
             key, value = line.split("=", 1)
-            color = theme_color(key)
+            color = theme_color(key, light=path.name.lower() == "day.attheme")
             if color is not None:
                 output.append(f"{key}={to_signed_argb(color)}")
                 changed = True
@@ -539,7 +781,10 @@ for path in assets.glob("*.attheme") if assets.exists() else []:
         output.append(line)
     if changed:
         present = {line.split("=", 1)[0] for line in output if "=" in line}
-        for key, color in THEME_EXACT.items():
+        exact_theme = THEME_EXACT
+        if path.name.lower() == "day.attheme":
+            exact_theme = {key: (light_theme_color(key) or color) for key, color in THEME_EXACT.items()}
+        for key, color in exact_theme.items():
             if key not in present:
                 output.append(f"{key}={to_signed_argb(color)}")
         path.write_text("\n".join(output) + "\n", encoding="utf-8")
@@ -867,7 +1112,6 @@ main_tabs_xml = (
     '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
-    '        android:layout_marginBottom="64dp"\n'
     '        android:clipChildren="false"\n'
     '        android:clipToPadding="false" />\n'
     '    <View\n'
@@ -1652,12 +1896,16 @@ if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or 
 main_tab_layout = (res / "layout" / "main_tab_fragment.xml")
 main_tab_layout_source = main_tab_layout.read_text(encoding="utf-8")
 for required_layout_token in (
-    'android:layout_marginBottom="64dp"',
+    'android:layout_height="match_parent"',
     'android:layout_height="52dp"',
     'android:id="@id/divider"',
     'android:id="@+id/codesyncNavCapsule"',
     '@drawable/codesync_bottom_nav_clip',
 ):
+    if required_layout_token == 'android:layout_height="match_parent"':
+        fragment_block = main_tab_layout_source.split('android:id="@id/fragmentContrainer"', 1)[1].split("/>", 1)[0]
+        if 'android:layout_marginBottom=' in fragment_block:
+            raise RuntimeError("Chat list still reserves a blank strip below the floating navigation")
     if required_layout_token not in main_tab_layout_source:
         raise RuntimeError(f"Main tab layout contract missing: {required_layout_token}")
 
