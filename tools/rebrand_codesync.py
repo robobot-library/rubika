@@ -1119,7 +1119,6 @@ main_tabs_xml = (
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="1dp"\n'
-    '        android:layout_marginBottom="64dp"\n'
     '        android:visibility="gone" />\n'
     '    <View\n'
     '        android:id="@+id/codesyncNavCapsule"\n'
@@ -1948,6 +1947,38 @@ if PACKAGE_OLD in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("Original Android package identifier remains in the manifest")
 if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_file():
     raise RuntimeError("CodeSync day/night themes are missing")
+
+def read_attheme_colors(path):
+    parsed = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        try:
+            parsed[key] = int(value.strip())
+        except ValueError:
+            continue
+    return parsed
+
+day_colors = read_attheme_colors(assets / "day.attheme")
+night_colors = read_attheme_colors(assets / "night.attheme")
+for key, expected in {
+    "windowBackgroundWhite": "#FFFFFF",
+    "windowBackgroundWhiteBlackText": "#17212B",
+    "actionBarDefault": "#FFFFFF",
+    "chat_wallpaper": "#F4F7F9",
+    "chat_outBubble": "#DDF5E8",
+}.items():
+    if day_colors.get(key) != to_signed_argb(expected):
+        raise RuntimeError(f"Light theme validation failed for {key}")
+for key, expected in {
+    "windowBackgroundWhite": BG,
+    "windowBackgroundWhiteBlackText": TEXT,
+    "actionBarDefault": SURFACE,
+    "chat_wallpaper": BG,
+}.items():
+    if night_colors.get(key) != to_signed_argb(expected):
+        raise RuntimeError(f"Dark theme regression detected for {key}")
 
 
 
