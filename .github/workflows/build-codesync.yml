@@ -1,0 +1,83 @@
+name: Build CodeSync APK
+
+on:
+  push:
+    branches:
+      - "codesync/**"
+    paths:
+      - ".github/workflows/build-codesync.yml"
+      - "tools/rebrand_codesync.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apksigner zipalign python3-pip
+          python3 -m pip install --break-system-packages pillow
+
+      - name: Resolve Apktool
+        id: apktool
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, urllib.request
+          request = urllib.request.Request(
+              "https://api.github.com/repos/iBotPeaches/Apktool/releases/latest",
+              headers={"Accept": "application/vnd.github+json", "User-Agent": "CodeSync-Build"}
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              release = json.load(response)
+          assets = [item for item in release["assets"] if item["name"].lower().endswith(".jar") and "apktool" in item["name"].lower()]
+          if not assets:
+              raise SystemExit("Apktool JAR was not found")
+          print("url=" + assets[0]["browser_download_url"])
+          PY
+          curl --fail --location --retry 3 "${{ steps.apktool.outputs.url }}" -o apktool.jar
+
+      - name: Decode original APK
+        run: |
+          test -s files/Rubika_4_0_5.apk
+          java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
+
+      - name: Apply CodeSync identity and developer theme
+        run: python3 tools/rebrand_codesync.py work/codesync
+
+      - name: Build unsigned APK
+        run: |
+          java -jar apktool.jar b work/codesync -o dist/CodeSync-unsigned.apk
+
+      - name: Align and sign APK
+        run: |
+          mkdir -p dist
+          keytool -genkeypair -v -keystore codesync-release.keystore -storepass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -keypass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -alias codesync -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CodeSync, OU=Mobile, O=CodeSync, L=Unknown, ST=Unknown, C=US"
+          zipalign -f -p 4 dist/CodeSync-unsigned.apk dist/CodeSync-aligned.apk
+          apksigner sign --ks codesync-release.keystore --ks-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --key-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --out dist/CodeSync.apk dist/CodeSync-aligned.apk
+          apksigner verify --verbose dist/CodeSync.apk
+          sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeSync-Android-APK
+          path: |
+            dist/CodeSync.apk
+            dist/CodeSync.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
