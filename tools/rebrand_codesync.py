@@ -1,7 +1,7 @@
 import re
 import sys
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 root = Path(sys.argv[1]).resolve()
 res = root / "res"
@@ -277,6 +277,21 @@ if styles_file.exists():
 
 THEME_EXACT = {
     "windowBackgroundWhiteBlackText": TEXT,
+    "windowBackgroundWhiteGrayText2": MUTED,
+    "windowBackgroundWhiteGrayText3": MUTED,
+    "windowBackgroundWhiteGrayIcon": MUTED,
+    "windowBackgroundWhiteHintText": MUTED,
+    "dialogBackground": SURFACE,
+    "dialogBackgroundGray": SURFACE_2,
+    "dialogTextBlack": TEXT,
+    "dialogTextGray": MUTED,
+    "dialogTextBlue": ACCENT,
+    "dialogTextBlue2": ACCENT,
+    "dialogTextBlue4": ACCENT,
+    "dialogIcon": ACCENT,
+    "dialogButton": ACCENT,
+    "dialogLineProgressBackground": BORDER,
+    "dialogShadowLine": BG_DARK,
     "windowBackgroundWhiteBlueText": ACCENT,
     "windowBackgroundWhiteBlueIcon": ACCENT,
     "windowBackgroundWhiteBlueHeader": ACCENT,
@@ -289,10 +304,18 @@ THEME_EXACT = {
     "actionBarDefault": SURFACE,
     "actionBarDefaultTitle": TEXT,
     "actionBarDefaultIcon": ACCENT,
+    "actionBarDefaultSubmenuBackground": SURFACE,
+    "actionBarDefaultSubmenuItem": TEXT,
+    "actionBarDefaultSubmenuItemIcon": ACCENT,
+    "actionBarDefaultSubmenuSeparator": BORDER,
+    "actionBarDefaultSubmenuSelector": PANEL_SELECTED,
     "actionBarDefaultSubtitle": MUTED,
     "actionBarDefaultSearch": TEXT,
     "actionBarDefaultSearchPlaceholder": MUTED,
     "actionBarDefaultSelector": PANEL_SELECTED,
+    "actionBarActionModeDefault": SURFACE_2,
+    "actionBarActionModeDefaultTop": BG_DARK,
+    "actionBarActionModeDefaultIcon": ACCENT,
     "actionBarDefaultArchived": SURFACE_2,
     "actionBarDefaultArchivedTitle": TEXT,
     "actionBarDefaultArchivedIcon": ACCENT,
@@ -392,6 +415,10 @@ THEME_EXACT = {
     "dialogRadioBackgroundChecked": ACCENT,
     "dialogFloatingButton": ACCENT,
     "profile_title": TEXT,
+    "profile_tabText": TEXT_SOFT,
+    "profile_tabSelectedText": ACCENT,
+    "profile_tabSelectedLine": ACCENT,
+    "profile_tabSelector": PANEL_SELECTED,
     "profile_status": MUTED,
     "profile_actionBackground": SURFACE_2,
     "profile_actionPressedBackground": PANEL_SELECTED,
@@ -563,6 +590,330 @@ if vector.exists():
         '</vector>\n',
         encoding="utf-8",
     )
+
+
+def load_font(size, bold=True):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    for candidate in candidates:
+        if Path(candidate).is_file():
+            return ImageFont.truetype(candidate, max(1, size))
+    return ImageFont.load_default()
+
+
+def draw_code_mark(draw, x, y, size, color=(0, 217, 166, 255), slash=(234, 242, 255, 255), background=None):
+    width = max(2, int(size * 0.085))
+    left = [
+        (x + size * 0.42, y + size * 0.12),
+        (x + size * 0.15, y + size * 0.50),
+        (x + size * 0.42, y + size * 0.88),
+    ]
+    right = [
+        (x + size * 0.58, y + size * 0.12),
+        (x + size * 0.85, y + size * 0.50),
+        (x + size * 0.58, y + size * 0.88),
+    ]
+    draw.line(left, fill=color, width=width, joint="curve")
+    draw.line(right, fill=color, width=width, joint="curve")
+    draw.line(
+        (x + size * 0.59, y + size * 0.18, x + size * 0.41, y + size * 0.82),
+        fill=slash,
+        width=max(2, int(size * 0.065)),
+    )
+    draw.rounded_rectangle(
+        (x + size * 0.39, y + size * 0.96, x + size * 0.61, y + size * 1.02),
+        radius=max(1, int(size * 0.025)),
+        fill=color,
+    )
+
+
+def make_horizontal_logo(size):
+    width, height = size
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    mark_size = int(height * 0.72)
+    start_x = int(height * 0.08)
+    mark_y = int((height - mark_size) / 2)
+    draw_code_mark(draw, start_x, mark_y, mark_size)
+    text_x = start_x + mark_size + int(height * 0.13)
+    available = max(1, width - text_x - int(height * 0.06))
+    font_size = max(8, int(height * 0.46))
+    code_font = load_font(font_size, True)
+    sync_font = load_font(font_size, True)
+    code_width = draw.textlength("Code", font=code_font)
+    sync_width = draw.textlength("Sync", font=sync_font)
+    while code_width + sync_width > available and font_size > 8:
+        font_size -= 1
+        code_font = load_font(font_size, True)
+        sync_font = load_font(font_size, True)
+        code_width = draw.textlength("Code", font=code_font)
+        sync_width = draw.textlength("Sync", font=sync_font)
+    total_width = code_width + sync_width
+    text_y = int((height - font_size) / 2) - int(height * 0.02)
+    if total_width > available:
+        text_x = max(0, width - int(total_width))
+    draw.text((text_x, text_y), "Code", font=code_font, fill=(234, 242, 255, 255), stroke_width=0)
+    draw.text((text_x + code_width, text_y), "Sync", font=sync_font, fill=(0, 217, 166, 255), stroke_width=0)
+    return image
+
+
+def make_square_logo(size):
+    image = Image.new("RGBA", (size, size), (11, 16, 32, 255))
+    pixels = image.load()
+    for y in range(size):
+        blend = y / max(1, size - 1)
+        color = (11, int(16 + 16 * blend), int(32 + 26 * blend), 255)
+        for x in range(size):
+            pixels[x, y] = color
+    draw = ImageDraw.Draw(image)
+    margin = int(size * 0.09)
+    draw.rounded_rectangle(
+        (margin, margin, size - margin, size - margin),
+        radius=int(size * 0.22),
+        outline=(0, 217, 166, 255),
+        width=max(2, int(size * 0.025)),
+    )
+    mark_size = int(size * 0.56)
+    draw_code_mark(draw, int((size - mark_size) / 2), int((size - mark_size) / 2), mark_size)
+    return image
+
+
+def make_notification_logo(size):
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    mark_size = int(size * 0.82)
+    offset = int((size - mark_size) / 2)
+    draw_code_mark(
+        draw,
+        offset,
+        offset,
+        mark_size,
+        color=(255, 255, 255, 255),
+        slash=(255, 255, 255, 255),
+    )
+    return image
+
+
+def replace_pngs(pattern, renderer):
+    for path in res.rglob(pattern):
+        try:
+            with Image.open(path) as original:
+                size = original.size
+            replacement = renderer(size)
+            replacement.save(path, format="PNG", optimize=True)
+        except (OSError, ValueError):
+            continue
+
+
+replace_pngs("ic_home_logo.png", make_horizontal_logo)
+replace_pngs("ic_login_logo.png", make_horizontal_logo)
+replace_pngs("ic_login_logo_kids.png", make_horizontal_logo)
+replace_pngs("ic_rubino_logo.png", make_horizontal_logo)
+replace_pngs("logo_middle.png", lambda size: make_square_logo(max(size)))
+replace_pngs("ic_logo_start_popup.png", lambda size: make_square_logo(max(size)))
+replace_pngs("ic_logo_update_dialog.png", lambda size: make_square_logo(max(size)))
+replace_pngs("ic_notif.png", lambda size: make_notification_logo(max(size)))
+replace_pngs("notification.png", lambda size: make_notification_logo(max(size)))
+replace_pngs("logo_avatar.png", lambda size: make_square_logo(max(size)))
+
+
+obsolete_logo_vectors = (
+    res / "drawable-anydpi-v21" / "ic_home_logo.xml",
+    res / "drawable-anydpi-v21" / "ic_logo_start_popup.xml",
+    res / "drawable-anydpi-v21" / "ic_logo_update_dialog.xml",
+    res / "drawable-xxxhdpi-v21" / "ic_login_logo.xml",
+    res / "drawable-anydpi-v24" / "ic_notif.xml",
+)
+for path in obsolete_logo_vectors:
+    if path.exists():
+        path.unlink()
+
+
+bottom_nav_drawable = res / "drawable" / "codesync_bottom_nav.xml"
+bottom_nav_drawable.parent.mkdir(parents=True, exist_ok=True)
+bottom_nav_drawable.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+    '    <corners android:radius="24dp" />\n'
+    '    <gradient android:angle="270" android:startColor="#F21A2B45" android:centerColor="#F0122037" android:endColor="#F20B1427" />\n'
+    '    <stroke android:width="1dp" android:color="#664DE8C6" />\n'
+    '    <padding android:left="3dp" android:top="2dp" android:right="3dp" android:bottom="2dp" />\n'
+    '</shape>\n',
+    encoding="utf-8",
+)
+
+tab_ripple_drawable = res / "drawable-v21" / "codesync_tab_ripple.xml"
+tab_ripple_drawable.parent.mkdir(parents=True, exist_ok=True)
+tab_ripple_drawable.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#443DE5C2">\n'
+    '    <item android:drawable="@android:color/transparent" />\n'
+    '</ripple>\n',
+    encoding="utf-8",
+)
+
+main_tabs = res / "layout" / "main_tab_fragment.xml"
+if not main_tabs.is_file():
+    raise RuntimeError("Main tab layout was not found")
+main_tabs.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"\n'
+    '    android:id="@+id/container"\n'
+    '    android:layout_width="match_parent"\n'
+    '    android:layout_height="match_parent"\n'
+    '    android:clipChildren="false"\n'
+    '    android:clipToPadding="false">\n'
+    '    <FrameLayout\n'
+    '        android:id="@+id/fragmentContrainer"\n'
+    '        android:layout_width="match_parent"\n'
+    '        android:layout_height="match_parent"\n'
+    '        android:layout_marginBottom="86dp"\n'
+    '        android:animateLayoutChanges="true" />\n'
+    '    <ir.appp.p018ui.view.TabLayoutWrapper\n'
+    '        android:id="@+id/tabLayout"\n'
+    '        android:layout_gravity="bottom"\n'
+    '        android:layout_width="match_parent"\n'
+    '        android:layout_height="62dp"\n'
+    '        android:layout_marginStart="13dp"\n'
+    '        android:layout_marginEnd="13dp"\n'
+    '        android:layout_marginBottom="12dp"\n'
+    '        android:background="@drawable/codesync_bottom_nav"\n'
+    '        android:elevation="18dp"\n'
+    '        android:clipToPadding="false"\n'
+    '        android:paddingStart="4dp"\n'
+    '        android:paddingEnd="4dp"\n'
+    '        app:tabGravity="fill"\n'
+    '        app:tabIndicatorColor="@android:color/transparent"\n'
+    '        app:tabIndicatorHeight="0dp"\n'
+    '        app:tabMaxWidth="0dp"\n'
+    '        app:tabMode="fixed"\n'
+    '        app:tabPaddingEnd="0dp"\n'
+    '        app:tabPaddingStart="0dp"\n'
+    '        app:tabRippleColor="#333DE5C2"\n'
+    '        app:tabTextAppearance="@style/TabTextAppearance" />\n'
+    '</FrameLayout>\n',
+    encoding="utf-8",
+)
+
+cell_tab = res / "layout" / "cell_tab.xml"
+if not cell_tab.is_file():
+    raise RuntimeError("Tab cell layout was not found")
+cell_tab.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"\n'
+    '    android:layout_width="match_parent"\n'
+    '    android:layout_height="62dp">\n'
+    '    <LinearLayout\n'
+    '        android:layout_width="match_parent"\n'
+    '        android:layout_height="match_parent"\n'
+    '        android:orientation="vertical"\n'
+    '        android:gravity="center"\n'
+    '        android:background="@android:color/transparent">\n'
+    '        <ImageView\n'
+    '            android:id="@+id/imageView"\n'
+    '            android:layout_width="27dp"\n'
+    '            android:layout_height="24dp"\n'
+    '            android:scaleType="fitCenter"\n'
+    '            android:src="@drawable/ic_tab_chat" />\n'
+    '        <TextView\n'
+    '            android:id="@+id/textView"\n'
+    '            android:layout_width="wrap_content"\n'
+    '            android:layout_height="wrap_content"\n'
+    '            android:layout_marginTop="2dp"\n'
+    '            android:fontFamily="sans-serif-medium"\n'
+    '            android:gravity="center"\n'
+    '            android:maxLines="1"\n'
+    '            android:ellipsize="end"\n'
+    '            android:textSize="10sp"\n'
+    '            android:textColor="#EAF2FF"\n'
+    '            android:text="رسانه" />\n'
+    '    </LinearLayout>\n'
+    '    <TextView\n'
+    '        android:id="@+id/textViewNumber"\n'
+    '        android:layout_width="wrap_content"\n'
+    '        android:layout_height="wrap_content"\n'
+    '        android:layout_gravity="top|end"\n'
+    '        android:layout_marginTop="2dp"\n'
+    '        android:layout_marginEnd="5dp"\n'
+    '        android:background="@drawable/shape_red_background"\n'
+    '        android:gravity="center"\n'
+    '        android:minWidth="19dp"\n'
+    '        android:minHeight="19dp"\n'
+    '        android:paddingStart="3dp"\n'
+    '        android:paddingEnd="3dp"\n'
+    '        android:text="12"\n'
+    '        android:textColor="#FFFFFF"\n'
+    '        android:textSize="10sp"\n'
+    '        android:visibility="invisible" />\n'
+    '</FrameLayout>\n',
+    encoding="utf-8",
+)
+
+
+def animate_tab_views(smali_path):
+    if not smali_path.is_file():
+        return False
+    content = smali_path.read_text(encoding="utf-8")
+    start = content.find(".method public refreshView(")
+    if start < 0:
+        return False
+    end = content.find(".end method", start)
+    if end < 0:
+        return False
+    method = content[start:end]
+    method = method.replace("    .locals 1\n", "    .locals 3\n", 1)
+    anchor = "    const p2, 0x7f0a04ea\n"
+    if anchor not in method:
+        return False
+    animation = (
+        "    iget-object v0, p0, Lir/resaneh1/iptv/UI_TabView;->imageView:Landroid/widget/ImageView;\n"
+        "    if-eqz v0, :codesync_animation_end\n"
+        "    const v1, 0x3f59999a\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/View;->setScaleX(F)V\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/View;->setScaleY(F)V\n"
+        "    const v1, 0x3f333333\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/View;->setAlpha(F)V\n"
+        "    invoke-virtual {v0}, Landroid/view/View;->animate()Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    const/high16 v1, 0x3f800000\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->scaleX(F)Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->scaleY(F)Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->alpha(F)Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    const-wide/16 v1, 0xb4\n"
+        "    invoke-virtual {v0, v1, v2}, Landroid/view/ViewPropertyAnimator;->setDuration(J)Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    invoke-virtual {v0}, Landroid/view/ViewPropertyAnimator;->start()V\n"
+        "    :codesync_animation_end\n"
+    )
+    if ":codesync_animation_end" not in method:
+        method = method.replace(anchor, animation + anchor, 1)
+        content = content[:start] + method + content[end:]
+        smali_path.write_text(content, encoding="utf-8")
+        return True
+    return False
+
+
+ui_tab_smali = None
+for directory in root.glob("smali*"):
+    candidate = directory / "ir" / "resaneh1" / "iptv" / "UI_TabView.smali"
+    if candidate.is_file():
+        ui_tab_smali = candidate
+        break
+if ui_tab_smali is not None:
+    animate_tab_views(ui_tab_smali)
+
+
+home_logo_pngs = list(res.rglob("ic_home_logo.png"))
+login_logo_pngs = list(res.rglob("ic_login_logo.png"))
+rubino_logo_pngs = list(res.rglob("ic_rubino_logo.png"))
+notification_pngs = list(res.rglob("ic_notif.png"))
+if not home_logo_pngs or not login_logo_pngs or not rubino_logo_pngs or not notification_pngs:
+    raise RuntimeError("One or more CodeSync logo assets are missing")
 
 legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
 for path in res.rglob("*.xml"):
