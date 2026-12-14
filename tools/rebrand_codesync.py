@@ -790,13 +790,24 @@ bottom_nav_drawable.parent.mkdir(parents=True, exist_ok=True)
 bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="26dp" />\n'
+    '    <corners android:radius="999dp" />\n'
     '    <gradient android:angle="270" android:startColor="#551A2B45" android:centerColor="#44111E32" android:endColor="#550B1427" />\n'
     '    <stroke android:width="1dp" android:color="#995DE8C6" />\n'
     '    <padding android:left="5dp" android:top="3dp" android:right="5dp" android:bottom="2dp" />\n'
     '</shape>\n',
     encoding="utf-8",
 )
+
+bottom_nav_clip = res / "drawable" / "codesync_bottom_nav_clip.xml"
+bottom_nav_clip.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+    '    <corners android:radius="999dp" />\n'
+    '    <solid android:color="#00000000" />\n'
+    '</shape>\n',
+    encoding="utf-8",
+)
+
 
 tab_ripple_drawable = res / "drawable-v21" / "codesync_tab_ripple.xml"
 tab_ripple_drawable.parent.mkdir(parents=True, exist_ok=True)
@@ -805,7 +816,7 @@ tab_ripple_drawable.write_text(
     '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#664DE8C6">\n'
     '    <item android:id="@android:id/mask">\n'
     '        <shape android:shape="rectangle">\n'
-    '            <corners android:radius="26dp" />\n'
+    '            <corners android:radius="999dp" />\n'
     '            <solid android:color="#FFFFFFFF" />\n'
     '        </shape>\n'
     '    </item>\n'
@@ -820,7 +831,7 @@ tab_item_drawable = res / "drawable" / "codesync_tab_item.xml"
 tab_item_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="26dp" />\n'
+    '    <corners android:radius="999dp" />\n'
     '    <solid android:color="#00000000" />\n'
     '</shape>\n',
     encoding="utf-8",
@@ -841,10 +852,10 @@ for name in ("ic_rubino_fill.xml", "ic_rubino_outline.xml"):
     (rubino_tab_vectors / name).write_text(codesync_tab_vector, encoding="utf-8")
 
 
-main_tabs = res / "layout" / "main_tab_fragment.xml"
-if not main_tabs.is_file():
+main_tab_layouts = list(res.glob("layout*/main_tab_fragment.xml"))
+if not any(path.parent.name == "layout" for path in main_tab_layouts):
     raise RuntimeError("Main tab layout was not found")
-main_tabs.write_text(
+main_tabs_xml = (
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"\n'
     '    android:id="@id/container"\n'
@@ -857,7 +868,25 @@ main_tabs.write_text(
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
     '        android:layout_marginBottom="0dp"\n'
+    '        android:clipChildren="false"\n'
+    '        android:clipToPadding="false"\n'
     '        android:animateLayoutChanges="true" />\n'
+    '    <View\n'
+    '        android:id="@+id/codesyncNavCapsule"\n'
+    '        android:layout_gravity="bottom"\n'
+    '        android:layout_width="match_parent"\n'
+    '        android:layout_height="52dp"\n'
+    '        android:layout_marginStart="24dp"\n'
+    '        android:layout_marginEnd="24dp"\n'
+    '        android:layout_marginBottom="12dp"\n'
+    '        android:background="@drawable/codesync_bottom_nav"\n'
+    '        android:elevation="0dp"\n'
+    '        android:translationZ="0dp"\n'
+    '        android:clickable="false"\n'
+    '        android:focusable="false"\n'
+    '        android:importantForAccessibility="no"\n'
+    '        android:clipToOutline="true"\n'
+    '        android:outlineProvider="background" />\n'
     '    <ir.appp.ui.view.TabLayoutWrapper\n'
     '        android:id="@id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
@@ -866,8 +895,9 @@ main_tabs.write_text(
     '        android:layout_marginStart="24dp"\n'
     '        android:layout_marginEnd="24dp"\n'
     '        android:layout_marginBottom="12dp"\n'
-    '        android:background="@drawable/codesync_bottom_nav"\n'
-    '        android:elevation="24dp"\n'
+    '        android:background="@drawable/codesync_bottom_nav_clip"\n'
+    '        android:elevation="0dp"\n'
+    '        android:translationZ="0dp"\n'
     '        android:clipToOutline="true"\n'
     '        android:outlineProvider="background"\n'
     '        android:clipChildren="true"\n'
@@ -885,9 +915,10 @@ main_tabs.write_text(
     '        app:tabPaddingStart="0dp"\n'
     '        app:tabRippleColor="#333DE5C2"\n'
     '        app:tabTextAppearance="@style/TabTextAppearance" />\n'
-    '</FrameLayout>\n',
-    encoding="utf-8",
+    '</FrameLayout>\n'
 )
+for main_tabs in main_tab_layouts:
+    main_tabs.write_text(main_tabs_xml, encoding="utf-8")
 
 cell_tab = res / "layout" / "cell_tab.xml"
 if not cell_tab.is_file():
@@ -1241,45 +1272,51 @@ def patch_dialog_cell_orbit():
 
 def patch_profile_code_rain():
     matches = [
-        folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali"
+        folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView.smali"
         for folder in root.glob("smali*")
-        if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali").is_file()
+        if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView.smali").is_file()
     ]
     if len(matches) != 1:
-        raise RuntimeError(f"Expected one profile header avatar view, found {len(matches)}")
+        raise RuntimeError(f"Expected one profile top background view, found {len(matches)}")
     path = matches[0]
     source = path.read_text(encoding="utf-8")
-    call = "    invoke-direct/range {p0 .. p1}, Lorg/rbmain/ui/ProfileActivity$AvatarImageView;->drawCodeSyncRain(Landroid/graphics/Canvas;)V"
-    if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
-        method_match = re.search(r"(?m)^\.method [^\n]* onDraw\(Landroid/graphics/Canvas;\)V\n", source)
-        if not method_match:
-            raise RuntimeError("Profile header onDraw method was not found")
-        method_end = source.find(".end method", method_match.end())
-        if method_end < 0:
-            raise RuntimeError("Profile header onDraw method end was not found")
-        method = source[method_match.start():method_end]
-        super_match = re.search(r"(?m)^\s*invoke-super \{p0, p1\}, [^\n]*->onDraw\(Landroid/graphics/Canvas;\)V\s*$", method)
-        if super_match:
-            insert_at = method_match.start() + super_match.end()
-            source = source[:insert_at] + "\n" + call + source[insert_at:]
-        else:
-            register_match = re.search(r"(?m)^\s*\.(?:locals|registers) \d+\s*$", method)
-            if not register_match:
-                raise RuntimeError("Profile header onDraw register declaration was not found")
-            insert_at = method_match.start() + register_match.end()
-            source = source[:insert_at] + "\n" + call + source[insert_at:]
+    field = ".field private codesyncRainPaint:Landroid/graphics/Paint;"
+    if field not in source:
+        first_method = source.find(".method ")
+        if first_method < 0:
+            raise RuntimeError("Profile top background class has no methods")
+        source = source[:first_method] + field + "\n\n" + source[first_method:]
+    method_match = re.search(r"(?m)^\.method protected onDraw\(Landroid/graphics/Canvas;\)V\n", source)
+    if not method_match:
+        raise RuntimeError("Profile top background onDraw method was not found")
+    method_end = source.find(".end method", method_match.end())
+    if method_end < 0:
+        raise RuntimeError("Profile top background onDraw method end was not found")
+    method = source[method_match.start():method_end]
+    call = "    invoke-direct/range {p0 .. p1}, Lorg/rbmain/ui/ProfileActivity$TopView;->drawCodeSyncRain(Landroid/graphics/Canvas;)V"
+    if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in method:
+        return_positions = [match.start() for match in re.finditer(r"(?m)^\s*return-void\s*$", method)]
+        if not return_positions:
+            raise RuntimeError("Profile top background onDraw exit was not found")
+        insert_at = return_positions[-1]
+        method = method[:insert_at] + call + "\n" + method[insert_at:]
+        source = source[:method_match.start()] + method + source[method_end:]
+    if "private drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
         rain_method = r"""
 .method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
-    .locals 14
+    .locals 15
+
+    iget-object v0, p0, Lorg/rbmain/ui/ProfileActivity$TopView;->codesyncRainPaint:Landroid/graphics/Paint;
+    if-nez v0, :codesync_rain_paint_ready
 
     new-instance v0, Landroid/graphics/Paint;
     const/4 v1, 0x3
     invoke-direct {v0, v1}, Landroid/graphics/Paint;-><init>(I)V
 
-    const v1, 0xb83ce8b6
+    const v1, 0x9900d9a6
     invoke-virtual {v0, v1}, Landroid/graphics/Paint;->setColor(I)V
 
-    const/high16 v1, 0x41200000
+    const/high16 v1, 0x41100000
     invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
     move-result v1
     int-to-float v1, v1
@@ -1294,71 +1331,82 @@ def patch_profile_code_rain():
     int-to-float v1, v1
     const/4 v2, 0x0
     const/4 v3, 0x0
-    const v4, 0x6600d9a6
+    const v4, 0x5500d9a6
     invoke-virtual {v0, v1, v2, v3, v4}, Landroid/graphics/Paint;->setShadowLayer(FFFI)V
 
+    iput-object v0, p0, Lorg/rbmain/ui/ProfileActivity$TopView;->codesyncRainPaint:Landroid/graphics/Paint;
+
+    :codesync_rain_paint_ready
     invoke-virtual {p0}, Landroid/view/View;->getWidth()I
-    move-result v1
-    invoke-virtual {p0}, Landroid/view/View;->getHeight()I
     move-result v2
-    if-lez v1, :codesync_rain_return
+    invoke-virtual {p0}, Landroid/view/View;->getHeight()I
+    move-result v3
     if-lez v2, :codesync_rain_return
+    if-lez v3, :codesync_rain_return
 
-    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-    move-result-wide v5
-    const-wide/16 v7, 0x30
-    div-long/2addr v5, v7
-    long-to-int v3, v5
+    const/high16 v4, 0x41c00000
+    invoke-static {v4}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v4
 
-    const-string v10, "01{}[]<>"
-    const/16 v4, 0x8
-    div-int v5, v1, v4
+    const/high16 v5, 0x41b00000
+    invoke-static {v5}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v5
+    if-lez v4, :codesync_rain_return
     if-lez v5, :codesync_rain_return
 
-    const/high16 v11, 0x41900000
-    invoke-static {v11}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
-    move-result v11
-    if-lez v11, :codesync_rain_return
-    add-int v1, v2, v11
+    div-int v6, v2, v4
+    add-int/lit8 v6, v6, 0x1
+    add-int v1, v3, v5
+    div-int v3, v3, v5
+    add-int/lit8 v3, v3, 0x2
 
-    const/4 v6, 0x0
+    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+    move-result-wide v8
+    const-wide/16 v10, 0xb4
+    div-long/2addr v8, v10
+    long-to-int v7, v8
+
+    const-string v2, "01{}[]<>/;:=+-*#"
+
+    const/4 v12, 0x0
     :codesync_rain_column
-    if-ge v6, v4, :codesync_rain_finish
-    mul-int v7, v6, v5
-    int-to-float v7, v7
+    if-ge v12, v6, :codesync_rain_finish
 
-    const/4 v8, 0x0
-    const/16 v9, 0xe
+    mul-int v10, v12, v4
+    int-to-float v10, v10
+
+    const/4 v13, 0x0
     :codesync_rain_row
-    if-ge v8, v9, :codesync_rain_next_column
+    if-ge v13, v3, :codesync_rain_next_column
 
-    mul-int v13, v8, v11
-    add-int/2addr v13, v3
-    mul-int/lit8 v12, v6, 0xd
-    add-int/2addr v13, v12
-    rem-int v13, v13, v1
-    sub-int/2addr v13, v11
-    int-to-float v13, v13
+    mul-int v14, v13, v5
+    add-int/2addr v14, v7
+    mul-int/lit8 v11, v12, 0xd
+    add-int/2addr v14, v11
+    rem-int v14, v14, v1
+    sub-int/2addr v14, v5
+    int-to-float v14, v14
 
-    add-int v12, v6, v8
-    add-int/2addr v12, v3
-    and-int/lit8 v12, v12, 0x7
-    invoke-virtual {v10, v12}, Ljava/lang/String;->charAt(I)C
-    move-result v12
-    invoke-static {v12}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
-    move-result-object v12
+    add-int v11, v12, v13
+    add-int/2addr v11, v7
+    and-int/lit8 v11, v11, 0xf
+    invoke-virtual {v2, v11}, Ljava/lang/String;->charAt(I)C
+    move-result v11
+    invoke-static {v11}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
+    move-result-object v11
 
-    invoke-virtual {p1, v12, v7, v13, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
+    invoke-virtual {p1, v11, v10, v14, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
-    add-int/lit8 v8, v8, 0x1
+    add-int/lit8 v13, v13, 0x1
     goto :codesync_rain_row
 
     :codesync_rain_next_column
-    add-int/lit8 v6, v6, 0x1
+    add-int/lit8 v12, v12, 0x1
     goto :codesync_rain_column
 
     :codesync_rain_finish
-    invoke-virtual {p0}, Landroid/view/View;->postInvalidateOnAnimation()V
+    const-wide/16 v8, 0x78
+    invoke-virtual {p0, v8, v9}, Landroid/view/View;->postInvalidateDelayed(J)V
 
     :codesync_rain_return
     return-void
@@ -1366,8 +1414,9 @@ def patch_profile_code_rain():
 """
         source = source.rstrip() + "\n\n" + rain_method.strip() + "\n"
     if call not in source:
-        raise RuntimeError("Profile code rain hook was not inserted")
+        raise RuntimeError("Profile-wide code rain hook was not inserted")
     path.write_text(source, encoding="utf-8")
+
 
 
 def patch_login_logo_loading():
@@ -1413,36 +1462,6 @@ patch_login_logo_loading()
 
 
 
-def print_codesync_profile_diagnostics():
-    profile_path = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity.smali").is_file()), None)
-    if profile_path is not None:
-        lines = profile_path.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if "iput-object" in line and "->avatarContainer2:" in line:
-                method_start = max((j for j in range(i + 1) if lines[j].startswith(".method ")), default=0)
-                method_end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 180)
-                print("CODESYNC_PROFILE_METHOD", lines[method_start])
-                for context in lines[max(method_start, i - 80):min(method_end + 1, i + 150)]:
-                    print("CODESYNC_PROFILE_METHOD_LINE", context)
-                break
-    for folder in root.glob("smali*"):
-        for name in ("ProfileActivity$TopView.smali", "ProfileActivity$17.smali", "ProfileActivity$18.smali", "ProfileActivity$19.smali"):
-            candidate = folder / "org" / "rbmain" / "ui" / name
-            if not candidate.is_file():
-                continue
-            lines = candidate.read_text(encoding="utf-8").splitlines()
-            print("CODESYNC_PROFILE_TARGET_FILE", candidate.relative_to(root))
-            for i, line in enumerate(lines):
-                if line.startswith(".method ") and any(x in line for x in ("<init>", "onDraw", "dispatchDraw", "onMeasure", "onLayout")):
-                    method_end = next((j for j in range(i + 1, len(lines)) if lines[j] == ".end method"), i + 80)
-                    print("CODESYNC_PROFILE_TARGET_METHOD", line)
-                    for context in lines[i:min(method_end + 1, i + 100)]:
-                        print("CODESYNC_PROFILE_TARGET_LINE", context)
-    for layout in res.glob("layout*/main_tab_fragment.xml"):
-        print("CODESYNC_MAIN_TAB_LAYOUT", layout.relative_to(res))
-
-
-print_codesync_profile_diagnostics()
 
 resource_ids = {}
 r_drawable_files = []
