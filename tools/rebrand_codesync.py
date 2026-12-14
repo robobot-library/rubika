@@ -1259,7 +1259,7 @@ def patch_login_logo_loading():
         if call_start < 0 or call_end < 0:
             raise RuntimeError("Login logo loader instruction could not be isolated")
         call_line = source[call_start:call_end]
-        args_match = re.search(r"invoke-static\\s+\\{([^}]+)\\}", call_line)
+        args_match = re.search(r"invoke-static\s+\{([^}]+)\}", call_line)
         if not args_match:
             raise RuntimeError("Login logo loader registers could not be read")
         args = [value.strip() for value in args_match.group(1).split(",")]
