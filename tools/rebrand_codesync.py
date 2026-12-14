@@ -787,7 +787,7 @@ bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
     '    <corners android:radius="32dp" />\n'
-    '    <gradient android:angle="270" android:startColor="#661A2B45" android:centerColor="#55111E32" android:endColor="#660B1427" />\n'
+    '    <gradient android:angle="270" android:startColor="#551A2B45" android:centerColor="#44111E32" android:endColor="#550B1427" />\n'
     '    <stroke android:width="1dp" android:color="#995DE8C6" />\n'
     '    <padding android:left="5dp" android:top="3dp" android:right="5dp" android:bottom="2dp" />\n'
     '</shape>\n',
@@ -864,6 +864,9 @@ main_tabs.write_text(
     '        android:layout_marginBottom="12dp"\n'
     '        android:background="@drawable/codesync_bottom_nav"\n'
     '        android:elevation="24dp"\n'
+    '        android:clipToOutline="true"\n'
+    '        android:outlineProvider="background"\n'
+    '        android:clipChildren="true"\n'
     '        android:hapticFeedbackEnabled="true"\n'
     '        android:clipToPadding="false"\n'
     '        android:paddingStart="4dp"\n'
@@ -1052,6 +1055,213 @@ for smali_dir in root.glob("smali*"):
             print("CODESYNC_AVATAR_CLASS_CANDIDATE", smali_file.relative_to(root))
 
 
+
+
+def patch_dialog_cell_orbit():
+    matches = [
+        folder / "org" / "rbmain" / "ui" / "Cells" / "DialogCell.smali"
+        for folder in root.glob("smali*")
+        if (folder / "org" / "rbmain" / "ui" / "Cells" / "DialogCell.smali").is_file()
+    ]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected one DialogCell class, found {len(matches)}")
+    path = matches[0]
+    source = path.read_text(encoding="utf-8")
+    fields = (
+        ".field private codesyncAvatarOrbitRect:Landroid/graphics/RectF;\n"
+        ".field private codesyncAvatarOrbitGlowPaint:Landroid/graphics/Paint;\n"
+        ".field private codesyncAvatarOrbitPaint:Landroid/graphics/Paint;\n"
+    )
+    if "codesyncAvatarOrbitRect" not in source:
+        marker = ".field public avatarImage:Lorg/rbmain/messenger/ImageReceiver;"
+        if source.count(marker) != 1:
+            raise RuntimeError("DialogCell avatar field insertion point is ambiguous")
+        source = source.replace(marker, marker + "\n" + fields.rstrip(), 1)
+    draw_anchor = (
+        "    invoke-static {v1, v2, v9, v3, v0}, "
+        "Lorg/rbmain/ui/stories/StoriesUtilities;->drawAvatarWithStory("
+        "JLandroid/graphics/Canvas;Lorg/rbmain/messenger/ImageReceiver;"
+        "Lorg/rbmain/ui/stories/StoriesUtilities$AvatarStoryParams;)V"
+    )
+    if "drawCodeSyncAvatarOrbit(Landroid/graphics/Canvas;)V" not in source:
+        if source.count(draw_anchor) != 1:
+            raise RuntimeError("DialogCell avatar drawing insertion point is ambiguous")
+        source = source.replace(
+            draw_anchor,
+            draw_anchor + "\n"
+            "    invoke-direct {v8, v9}, "
+            "Lorg/rbmain/ui/Cells/DialogCell;->drawCodeSyncAvatarOrbit("
+            "Landroid/graphics/Canvas;)V",
+            1,
+        )
+        orbit_method = r"""
+.method private drawCodeSyncAvatarOrbit(Landroid/graphics/Canvas;)V
+    .locals 16
+
+    iget-object v0, p0, Lorg/rbmain/ui/Cells/DialogCell;->avatarImage:Lorg/rbmain/messenger/ImageReceiver;
+    if-eqz v0, :codesync_orbit_return
+
+    invoke-virtual {v0}, Lorg/rbmain/messenger/ImageReceiver;->getImageWidth()F
+    move-result v1
+
+    invoke-virtual {v0}, Lorg/rbmain/messenger/ImageReceiver;->getImageHeight()F
+    move-result v2
+
+    const/high16 v3, 0x3f800000
+    cmpg-float v4, v1, v3
+    if-ltz v4, :codesync_orbit_return
+
+    cmpg-float v4, v2, v3
+    if-ltz v4, :codesync_orbit_return
+
+    cmpl-float v4, v1, v2
+    if-lez v4, :codesync_orbit_use_height
+    move v5, v1
+    goto :codesync_orbit_size_ready
+
+    :codesync_orbit_use_height
+    move v5, v2
+
+    :codesync_orbit_size_ready
+    const/high16 v6, 0x3f000000
+    mul-float/2addr v5, v6
+
+    const/high16 v6, 0x40000000
+    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v6
+    int-to-float v6, v6
+    add-float/2addr v5, v6
+
+    iget-object v0, p0, Lorg/rbmain/ui/Cells/DialogCell;->avatarImage:Lorg/rbmain/messenger/ImageReceiver;
+    invoke-virtual {v0}, Lorg/rbmain/messenger/ImageReceiver;->getCenterX()F
+    move-result v6
+
+    invoke-virtual {v0}, Lorg/rbmain/messenger/ImageReceiver;->getCenterY()F
+    move-result v7
+
+    iget-object v8, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitRect:Landroid/graphics/RectF;
+    if-nez v8, :codesync_orbit_rect_ready
+
+    new-instance v8, Landroid/graphics/RectF;
+    invoke-direct {v8}, Landroid/graphics/RectF;-><init>()V
+    iput-object v8, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitRect:Landroid/graphics/RectF;
+
+    :codesync_orbit_rect_ready
+    sub-float v9, v6, v5
+    sub-float v10, v7, v5
+    add-float v11, v6, v5
+    add-float v12, v7, v5
+    invoke-virtual {v8, v9, v10, v11, v12}, Landroid/graphics/RectF;->set(FFFF)V
+
+    iget-object v13, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitGlowPaint:Landroid/graphics/Paint;
+    if-nez v13, :codesync_orbit_glow_ready
+
+    new-instance v13, Landroid/graphics/Paint;
+    const/4 v0, 0x3
+    invoke-direct {v13, v0}, Landroid/graphics/Paint;-><init>(I)V
+
+    sget-object v0, Landroid/graphics/Paint$Style;->STROKE:Landroid/graphics/Paint$Style;
+    invoke-virtual {v13, v0}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    const v0, 0x5500d9a6
+    invoke-virtual {v13, v0}, Landroid/graphics/Paint;->setColor(I)V
+
+    const v0, 0x40b00000
+    invoke-static {v0}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v0
+    int-to-float v0, v0
+    invoke-virtual {v13, v0}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+
+    sget-object v0, Landroid/graphics/Paint$Cap;->ROUND:Landroid/graphics/Paint$Cap;
+    invoke-virtual {v13, v0}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint$Cap;)V
+
+    iput-object v13, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitGlowPaint:Landroid/graphics/Paint;
+
+    :codesync_orbit_glow_ready
+    iget-object v14, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitPaint:Landroid/graphics/Paint;
+    if-nez v14, :codesync_orbit_paint_ready
+
+    new-instance v14, Landroid/graphics/Paint;
+    const/4 v0, 0x3
+    invoke-direct {v14, v0}, Landroid/graphics/Paint;-><init>(I)V
+
+    sget-object v0, Landroid/graphics/Paint$Style;->STROKE:Landroid/graphics/Paint$Style;
+    invoke-virtual {v14, v0}, Landroid/graphics/Paint;->setStyle(Landroid/graphics/Paint$Style;)V
+
+    const v0, 0xff00d9a6
+    invoke-virtual {v14, v0}, Landroid/graphics/Paint;->setColor(I)V
+
+    const v0, 0x3fd9999a
+    invoke-static {v0}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v0
+    int-to-float v0, v0
+    invoke-virtual {v14, v0}, Landroid/graphics/Paint;->setStrokeWidth(F)V
+
+    sget-object v0, Landroid/graphics/Paint$Cap;->ROUND:Landroid/graphics/Paint$Cap;
+    invoke-virtual {v14, v0}, Landroid/graphics/Paint;->setStrokeCap(Landroid/graphics/Paint$Cap;)V
+
+    iput-object v14, p0, Lorg/rbmain/ui/Cells/DialogCell;->codesyncAvatarOrbitPaint:Landroid/graphics/Paint;
+
+    :codesync_orbit_paint_ready
+    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+    move-result-wide v0
+
+    const-wide/16 v2, 0x960
+    rem-long v0, v0, v2
+    long-to-float v15, v0
+
+    const v0, 0x3e19999a
+    mul-float/2addr v15, v0
+
+    move-object/from16 v0, p1
+    move-object v1, v8
+    move v2, v15
+    const v3, 0x42960000
+    const/4 v4, 0x0
+    move-object v5, v13
+    invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawArc(Landroid/graphics/RectF;FFZLandroid/graphics/Paint;)V
+
+    const v3, 0x42340000
+    move-object v5, v14
+    invoke-virtual/range {v0 .. v5}, Landroid/graphics/Canvas;->drawArc(Landroid/graphics/RectF;FFZLandroid/graphics/Paint;)V
+
+    invoke-virtual {p0}, Landroid/view/View;->postInvalidateOnAnimation()V
+
+    :codesync_orbit_return
+    return-void
+.end method
+"""
+        source = source.rstrip() + "\n\n" + orbit_method.strip() + "\n"
+    path.write_text(source, encoding="utf-8")
+
+
+def patch_login_logo_loading():
+    login_path = None
+    for folder in root.glob("smali*"):
+        candidate = folder / "org" / "rbmain" / "ui" / "LoginActivityAppp.smali"
+        if candidate.is_file():
+            login_path = candidate
+            break
+    if login_path is None:
+        raise RuntimeError("LoginActivityAppp class was not found")
+    source = login_path.read_text(encoding="utf-8")
+    async_load = (
+        "invoke-static {v1, v7, v11}, "
+        "LandroidMessenger/helper/GlideHelper;->loadResourceFitCenter("
+        "Landroid/content/Context;Landroid/widget/ImageView;I)V"
+    )
+    direct_load = "invoke-virtual {v7, v11}, Landroid/widget/ImageView;->setImageResource(I)V"
+    if direct_load not in source:
+        if source.count(async_load) != 1:
+            raise RuntimeError("Login logo asynchronous loader was not uniquely identified")
+        source = source.replace(async_load, direct_load, 1)
+        login_path.write_text(source, encoding="utf-8")
+    if async_load in source:
+        raise RuntimeError("Login logo still uses delayed asynchronous loading")
+
+
+patch_dialog_cell_orbit()
+patch_login_logo_loading()
 
 resource_ids = {}
 r_drawable_files = []
