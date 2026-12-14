@@ -1245,23 +1245,59 @@ def patch_login_logo_loading():
     if login_path is None:
         raise RuntimeError("LoginActivityAppp class was not found")
     source = login_path.read_text(encoding="utf-8")
-    async_load = (
-        "invoke-static {v1, v7, v11}, "
-        "LandroidMessenger/helper/GlideHelper;->loadResourceFitCenter("
-        "Landroid/content/Context;Landroid/widget/ImageView;I)V"
-    )
-    direct_load = "invoke-virtual {v7, v11}, Landroid/widget/ImageView;->setImageResource(I)V"
-    if direct_load not in source:
-        if source.count(async_load) != 1:
-            raise RuntimeError("Login logo asynchronous loader was not uniquely identified")
-        source = source.replace(async_load, direct_load, 1)
+    direct_descriptor = "Landroid/widget/ImageView;->setImageResource(I)V"
+    logo_anchor = "const v11, 0x7f080381"
+    logo_index = source.find(logo_anchor)
+    if logo_index < 0:
+        raise RuntimeError("Login logo resource reference was not found")
+    if direct_descriptor not in source[logo_index:logo_index + 1200]:
+        glide_index = source.find("loadResourceFitCenter", logo_index)
+        if glide_index < 0 or glide_index - logo_index > 1200:
+            raise RuntimeError("Login logo Glide call was not found near its resource reference")
+        call_start = source.rfind("invoke-static", logo_index, glide_index)
+        call_end = source.find("\n", glide_index)
+        if call_start < 0 or call_end < 0:
+            raise RuntimeError("Login logo loader instruction could not be isolated")
+        call_line = source[call_start:call_end]
+        args_match = re.search(r"invoke-static\\s+\\{([^}]+)\\}", call_line)
+        if not args_match:
+            raise RuntimeError("Login logo loader registers could not be read")
+        args = [value.strip() for value in args_match.group(1).split(",")]
+        if len(args) != 3:
+            raise RuntimeError("Login logo loader did not have three arguments")
+        direct_call = f"invoke-virtual {{{args[1]}, {args[2]}}}, {direct_descriptor}"
+        source = source[:call_start] + direct_call + source[call_end:]
         login_path.write_text(source, encoding="utf-8")
-    if async_load in source:
+    if "loadResourceFitCenter" in source[logo_index:logo_index + 1200]:
         raise RuntimeError("Login logo still uses delayed asynchronous loading")
-
 
 patch_dialog_cell_orbit()
 patch_login_logo_loading()
+
+
+def print_codesync_header_method_context():
+    targets = (
+        ("ToolbarMaker.smali", "0x7f08036a"),
+        ("ActionBar.smali", "0x7f08036a"),
+    )
+    for filename, needle in targets:
+        for folder in root.glob("smali*"):
+            for path in folder.rglob(filename):
+                try:
+                    lines = path.read_text(encoding="utf-8").splitlines()
+                except (UnicodeDecodeError, OSError):
+                    continue
+                hits = [index for index, line in enumerate(lines) if needle in line]
+                for hit in hits[:3]:
+                    print("CODESYNC_HEADER_METHOD_BEGIN", path.relative_to(root), hit + 1)
+                    method_start = max((index for index in range(hit + 1) if lines[index].startswith(".method ")), default=0)
+                    method_end = next((index for index in range(hit + 1, len(lines)) if lines[index] == ".end method"), min(len(lines) - 1, hit + 140))
+                    for line in lines[max(method_start, hit - 12):min(method_end + 1, hit + 85)]:
+                        print("CODESYNC_HEADER_METHOD_CONTEXT", line)
+                    print("CODESYNC_HEADER_METHOD_END")
+
+
+print_codesync_header_method_context()
 
 resource_ids = {}
 r_drawable_files = []
