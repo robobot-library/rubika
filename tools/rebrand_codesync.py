@@ -1420,6 +1420,79 @@ def patch_profile_code_rain():
 
 
 
+def patch_fab_clear_bottom_navigation():
+    dialogs_matches = [
+        folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali"
+        for folder in root.glob("smali*")
+        if (folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali").is_file()
+    ]
+    contacts_matches = [
+        folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali"
+        for folder in root.glob("smali*")
+        if (folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali").is_file()
+    ]
+    if len(dialogs_matches) != 1 or len(contacts_matches) != 1:
+        raise RuntimeError("Dialogs or contacts FAB class is missing or ambiguous")
+
+    dialogs_path = dialogs_matches[0]
+    dialogs_source = dialogs_path.read_text(encoding="utf-8")
+    dialogs_method_start = dialogs_source.find(".method private synthetic lambda$hideFloatingButton$72(Landroid/animation/ValueAnimator;)V")
+    if dialogs_method_start < 0:
+        raise RuntimeError("Dialogs FAB animation callback was not found")
+    dialogs_method_end = dialogs_source.find(".end method", dialogs_method_start)
+    if dialogs_method_end < 0:
+        raise RuntimeError("Dialogs FAB animation callback end was not found")
+    dialogs_method = dialogs_source[dialogs_method_start:dialogs_method_end]
+    dialogs_anchor = "    mul-float p1, p1, v0\n"
+    dialogs_adjustment = (
+        "    const/high16 v1, 0x428c0000\n"
+        "    invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
+        "    move-result v1\n"
+        "    int-to-float v1, v1\n"
+        "    const/high16 v2, 0x3f800000\n"
+        "    sub-float/2addr v2, v0\n"
+        "    mul-float/2addr v1, v2\n"
+        "    sub-float/2addr p1, v1\n"
+    )
+    if "const/high16 v1, 0x428c0000" not in dialogs_method:
+        if dialogs_method.count(dialogs_anchor) != 1:
+            raise RuntimeError("Dialogs FAB translation calculation was not unique")
+        dialogs_method = dialogs_method.replace(dialogs_anchor, dialogs_anchor + dialogs_adjustment, 1)
+        dialogs_method = dialogs_method.replace("    .locals 1\n", "    .locals 3\n", 1)
+        dialogs_source = dialogs_source[:dialogs_method_start] + dialogs_method + dialogs_source[dialogs_method_end:]
+        dialogs_path.write_text(dialogs_source, encoding="utf-8")
+
+    contacts_path = contacts_matches[0]
+    contacts_source = contacts_path.read_text(encoding="utf-8")
+    contacts_method_start = contacts_source.find(".method private hideFloatingButton(Z)V")
+    if contacts_method_start < 0:
+        raise RuntimeError("Contacts FAB visibility method was not found")
+    contacts_method_end = contacts_source.find(".end method", contacts_method_start)
+    if contacts_method_end < 0:
+        raise RuntimeError("Contacts FAB visibility method end was not found")
+    contacts_method = contacts_source[contacts_method_start:contacts_method_end]
+    contacts_anchor = "    :cond_1\n    const/4 v6, 0x0\n    aput v6, v5, v7"
+    contacts_adjustment = (
+        "    :cond_1\n"
+        "    const v6, 0xc28c0000\n"
+        "    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
+        "    move-result v6\n"
+        "    int-to-float v6, v6\n"
+        "    aput v6, v5, v7"
+    )
+    if "const v6, 0xc28c0000" not in contacts_method:
+        if contacts_method.count(contacts_anchor) != 1:
+            raise RuntimeError("Contacts FAB visible translation branch was not unique")
+        contacts_method = contacts_method.replace(contacts_anchor, contacts_adjustment, 1)
+        contacts_source = contacts_source[:contacts_method_start] + contacts_method + contacts_source[contacts_method_end:]
+        contacts_path.write_text(contacts_source, encoding="utf-8")
+
+    if "const/high16 v1, 0x428c0000" not in dialogs_path.read_text(encoding="utf-8"):
+        raise RuntimeError("Dialogs FAB lift validation failed")
+    if "const v6, 0xc28c0000" not in contacts_path.read_text(encoding="utf-8"):
+        raise RuntimeError("Contacts FAB lift validation failed")
+
+
 def patch_login_logo_loading():
     login_path = None
     for folder in root.glob("smali*"):
@@ -1458,6 +1531,7 @@ def patch_login_logo_loading():
 
 patch_dialog_cell_orbit()
 patch_profile_code_rain()
+patch_fab_clear_bottom_navigation()
 patch_login_logo_loading()
 
 
@@ -1572,34 +1646,7 @@ if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_f
     raise RuntimeError("CodeSync day/night themes are missing")
 
 
-def print_codesync_fab_diagnostics():
-    targets = []
-    for folder in root.glob("smali*"):
-        for relative in (
-            "org/rbmain/ui/DialogsActivity.smali",
-            "org/rbmain/ui/ContactsActivity.smali",
-            "org/rbmain/ui/ProfileActivity.smali",
-            "org/rbmain/ui/LaunchActivity.smali",
-            "org/rbmain/ui/ChatActivity.smali",
-        ):
-            candidate = folder / relative
-            if candidate.is_file():
-                targets.append(candidate)
-    for candidate in targets:
-        lines = candidate.read_text(encoding="utf-8").splitlines()
-        hits = [i for i, line in enumerate(lines) if re.search(r"FloatingActionButton;->|floatingButton|floatingActionButton|fabButton|setTranslationY", line, re.IGNORECASE)]
-        if not hits:
-            continue
-        print("CODESYNC_FAB_SCAN_FILE", candidate.relative_to(root), len(hits))
-        for hit in hits[:35]:
-            method_start = max((i for i in range(hit + 1) if lines[i].startswith(".method ")), default=0)
-            method_end = next((i for i in range(hit + 1, len(lines)) if lines[i] == ".end method"), min(len(lines) - 1, hit + 35))
-            print("CODESYNC_FAB_SCAN_METHOD", lines[method_start])
-            for context in lines[max(method_start, hit - 10):min(method_end + 1, hit + 20)]:
-                print("CODESYNC_FAB_SCAN_LINE", context)
 
-
-print_codesync_fab_diagnostics()
 
 
 print("CodeSync transformation and visible-brand validation completed")
