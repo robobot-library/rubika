@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -57,12 +57,9 @@ jobs:
           apksigner verify --verbose dist/CodeSync.apk
           sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
 
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: CodeSync-Android-APK
-          path: |
-            dist/CodeSync.apk
-            dist/CodeSync.apk.sha256
-          if-no-files-found: error
-          retention-days: 30
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="codesync-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create "$TAG" dist/CodeSync.apk dist/CodeSync.apk.sha256 --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CodeSync Android Build ${{ github.run_number }}" --notes "Automated CodeSync APK build. APK signature verification completed successfully."
