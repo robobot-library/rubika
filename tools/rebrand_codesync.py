@@ -1,96 +1,601 @@
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
-root = Path(sys.argv[1])
+root = Path(sys.argv[1]).resolve()
 res = root / "res"
 assets = root / "assets"
 
-def replace_visible_xml(match):
-    return match.group(0)
+BG = "#0B1020"
+BG_DARK = "#070B16"
+SURFACE = "#111A2E"
+SURFACE_2 = "#162238"
+PANEL = "#1A263B"
+PANEL_SELECTED = "#263A55"
+ACCENT = "#00D9A6"
+ACCENT_DARK = "#00A982"
+ACCENT_SOFT = "#123F3B"
+ACCENT_SELECTED = "#185B50"
+TEXT = "#EAF2FF"
+TEXT_SOFT = "#B8C6D9"
+MUTED = "#94A3B8"
+BORDER = "#263449"
+BLUE = "#60A5FA"
+
+URL_PATTERN = re.compile(r"(?i)(?:https?://|mailto:|www\.)[^\s<>\"']+")
+BRAND_PATTERNS = (
+    (re.compile("روبیکا"), "کدسینک"),
+    (re.compile("روبینو"), "کدسینک"),
+    (re.compile(r"\bRubika\b", re.IGNORECASE), "CodeSync"),
+    (re.compile(r"\bRubino\b", re.IGNORECASE), "CodeSync"),
+)
+
+
+def replace_brand_segment(value):
+    for pattern, replacement in BRAND_PATTERNS:
+        value = pattern.sub(replacement, value)
+    return value
+
+
+def replace_brand_text(value):
+    pieces = URL_PATTERN.split(value)
+    urls = URL_PATTERN.findall(value)
+    output = []
+    for index, piece in enumerate(pieces):
+        output.append(piece)
+        if index < len(urls):
+            output.append(urls[index])
+    return "".join(replace_brand_segment(piece) if not URL_PATTERN.fullmatch(piece) else piece for piece in output)
+
+
+def replace_xml_text(value):
+    value = re.sub(r">([^<]+)<", lambda match: ">" + replace_brand_text(match.group(1)) + "<", value)
+    visible_attributes = re.compile(
+        r"(?P<prefix>\b(?:android:label|android:text|android:title|android:hint|android:contentDescription|android:summary|android:subtitle|text|title|hint|label|contentDescription|summary)\s*=\s*)(?P<quote>[\"'])(?P<value>.*?)(?P=quote)"
+    )
+    return visible_attributes.sub(
+        lambda match: match.group("prefix") + match.group("quote") + replace_brand_text(match.group("value")) + match.group("quote"),
+        value,
+    )
+
+
+def replace_smali_display_literals(value):
+    line_pattern = re.compile(r'(?P<prefix>\bconst-string(?:/jumbo)?\s+[^,]+,\s*")(?P<literal>(?:\\.|[^"\\])*)(?P<suffix>")')
+
+    def replace_line(line):
+        match = line_pattern.search(line)
+        if not match:
+            return line
+        literal = match.group("literal")
+        if not re.search(r"[\s:;,.!?()\[\]{}-]", literal):
+            return line
+        updated = replace_brand_text(literal)
+        return line[:match.start("literal")] + updated + line[match.end("literal"):]
+
+    return "".join(replace_line(line) for line in value.splitlines(keepends=True))
+
 
 for path in res.rglob("*.xml"):
     try:
-        data = path.read_text(encoding="utf-8")
+        original = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         continue
-    parts = re.split(r"(<[^>]+>)", data)
-    data = "".join(replace_visible_xml(re.match(r"<[^>]+>", part)) if part.startswith("<") and re.match(r"<[^>]+>", part) else re.sub(r"Rubika|Rubino", "CodeSync", part, flags=re.IGNORECASE) for part in parts)
-    path.write_text(data, encoding="utf-8")
+    updated = replace_xml_text(original)
+    if updated != original:
+        path.write_text(updated, encoding="utf-8")
 
-palette = {
-    "windowBackgroundWhite": "#0B1020",
-    "windowBackgroundGray": "#0B1020",
-    "windowBackgroundChecked": "#111A2E",
-    "actionBarDefault": "#111A2E",
-    "actionBarDefaultTitle": "#EAF2FF",
-    "actionBarDefaultIcon": "#00D9A6",
-    "actionBarDefaultSubtitle": "#94A3B8",
-    "chat_messagePanelBackground": "#111A2E",
-    "chat_inBubble": "#1A263B",
-    "chat_outBubble": "#123F3B",
-    "chat_inBubbleSelected": "#263A55",
-    "chat_outBubbleSelected": "#185B50",
-    "chat_inText": "#EAF2FF",
-    "chat_outText": "#EAF2FF",
-    "chat_inTimeText": "#94A3B8",
-    "chat_outTimeText": "#A7F3D0",
-    "chat_wallpaper": "#0B1020",
-    "dialogBackground": "#111A2E",
-    "dialogTextBlack": "#EAF2FF",
-    "dialogTextBlue": "#00D9A6",
-    "windowBackgroundWhiteBlueText": "#00D9A6",
-    "windowBackgroundWhiteBlueIcon": "#00D9A6",
-    "divider": "#263449",
-    "chat_messagePanelShadow": "#000000",
-    "chat_linkSelectBackground": "#264C4A"
+for path in root.glob("smali*"):
+    if not path.is_dir():
+        continue
+    for smali_file in path.rglob("*.smali"):
+        try:
+            original = smali_file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        updated = replace_smali_display_literals(original)
+        if updated != original:
+            smali_file.write_text(updated, encoding="utf-8")
+
+text_extensions = {".txt", ".html", ".htm", ".json", ".properties", ".cfg", ".ini", ".md", ".csv"}
+for base in (assets, root / "unknown", res / "raw"):
+    if not base.exists():
+        continue
+    for path in base.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in text_extensions:
+            continue
+        try:
+            original = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        updated = replace_brand_text(original)
+        if updated != original:
+            path.write_text(updated, encoding="utf-8")
+
+app_names = {
+    "AppName",
+    "AppNameBeta",
+    "AppNameBetaPerLanguage",
+    "AppNameFarsi",
+    "AppNameInString",
+    "AppNamePerLanguage",
+    "launcherAppName",
+}
+for path in res.glob("values*/strings.xml"):
+    try:
+        original = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    replacement = "کدسینک" if path.parent.name == "values-fa" else "CodeSync"
+    for name in app_names:
+        pattern = re.compile(r'(<string\b[^>]*\bname="' + re.escape(name) + r'"[^>]*>).*?(</string>)', re.DOTALL)
+        original = pattern.sub(lambda match: match.group(1) + replacement + match.group(2), original)
+    path.write_text(original, encoding="utf-8")
+
+COLOR_MAP = {
+    "colorPrimary": ACCENT,
+    "colorPrimaryDark": BG_DARK,
+    "colorAccent": ACCENT,
+    "colorPrimaryLightBackground": SURFACE,
+    "backgroundColor": BG,
+    "backgroundColorGrey": SURFACE,
+    "divider": BORDER,
+    "ic_launcher_background": BG,
+    "accent_material_dark": ACCENT,
+    "accent_material_light": ACCENT,
+    "primary_material_dark": ACCENT,
+    "primary_material_light": ACCENT,
+    "primary_dark_material_dark": BG_DARK,
+    "primary_dark_material_light": BG_DARK,
+    "background_material_dark": SURFACE,
+    "background_material_light": SURFACE,
+    "background_floating_material_dark": SURFACE_2,
+    "background_floating_material_light": SURFACE_2,
+    "design_dark_default_color_background": BG,
+    "design_dark_default_color_surface": SURFACE,
+    "design_dark_default_color_primary": ACCENT,
+    "design_dark_default_color_primary_dark": BG_DARK,
+    "design_dark_default_color_primary_variant": ACCENT_DARK,
+    "design_dark_default_color_secondary": ACCENT,
+    "design_dark_default_color_secondary_variant": ACCENT_DARK,
+    "design_dark_default_color_on_background": TEXT,
+    "design_dark_default_color_on_surface": TEXT,
+    "design_dark_default_color_on_primary": BG_DARK,
+    "design_dark_default_color_on_secondary": BG_DARK,
+    "design_default_color_background": BG,
+    "design_default_color_surface": SURFACE,
+    "design_default_color_primary": ACCENT,
+    "design_default_color_primary_dark": BG_DARK,
+    "design_default_color_primary_variant": ACCENT_DARK,
+    "design_default_color_secondary": ACCENT,
+    "design_default_color_secondary_variant": ACCENT_DARK,
+    "design_default_color_on_background": TEXT,
+    "design_default_color_on_surface": TEXT,
+    "design_default_color_on_primary": BG_DARK,
+    "design_default_color_on_secondary": BG_DARK,
+    "primary_text_default_material_dark": TEXT,
+    "primary_text_default_material_light": TEXT,
+    "secondary_text_default_material_dark": MUTED,
+    "secondary_text_default_material_light": MUTED,
+    "material_deep_teal_200": ACCENT,
+    "material_deep_teal_500": ACCENT_DARK,
 }
 
-def signed_argb(value):
-    value = value.lstrip("#")
-    number = int(value, 16)
-    if len(value) == 6:
+
+def m3_color(name):
+    match = re.fullmatch(r"m3_sys_color_(dark|light)_(.+)", name)
+    if not match:
+        return None
+    values = {
+        "background": BG,
+        "surface": SURFACE,
+        "surface_variant": SURFACE_2,
+        "on_background": TEXT,
+        "on_surface": TEXT,
+        "on_surface_variant": MUTED,
+        "primary": ACCENT,
+        "primary_container": ACCENT_DARK,
+        "on_primary": BG_DARK,
+        "on_primary_container": TEXT,
+        "inverse_primary": ACCENT_DARK,
+        "secondary": ACCENT,
+        "secondary_container": ACCENT_SOFT,
+        "on_secondary": BG_DARK,
+        "on_secondary_container": TEXT,
+        "tertiary": BLUE,
+        "tertiary_container": "#1E3A5F",
+        "on_tertiary": BG_DARK,
+        "on_tertiary_container": TEXT,
+        "outline": BORDER,
+        "inverse_surface": TEXT,
+        "inverse_on_surface": BG,
+        "error": "#FF6B7A",
+        "error_container": "#5A2430",
+        "on_error": BG_DARK,
+        "on_error_container": TEXT,
+    }
+    return values.get(match.group(2))
+
+
+color_tag = re.compile(r'(<color\b[^>]*\bname="([^"]+)"[^>]*>)(.*?)(</color>)', re.DOTALL)
+for path in res.glob("values*/*.xml"):
+    try:
+        original = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+
+    def color_replace(match):
+        name = match.group(2)
+        color = COLOR_MAP.get(name) or m3_color(name)
+        if color is None:
+            return match.group(0)
+        return match.group(1) + color + match.group(4)
+
+    updated = color_tag.sub(color_replace, original)
+    if updated != original:
+        path.write_text(updated, encoding="utf-8")
+
+
+def set_style_item(block, name, value):
+    pattern = re.compile(r'(<item\b[^>]*\bname="' + re.escape(name) + r'"[^>]*>).*?(</item>)', re.DOTALL)
+    if pattern.search(block):
+        return pattern.sub(lambda match: match.group(1) + value + match.group(2), block, count=1)
+    return block.replace("</style>", f'        <item name="{name}">{value}</item>\n    </style>', 1)
+
+
+styles_file = res / "values" / "styles.xml"
+if styles_file.exists():
+    styles = styles_file.read_text(encoding="utf-8")
+    style_pattern = re.compile(r'(<style\b(?P<attrs>[^>]*\bname="(?P<name>[^"]+)"[^>]*)>)(?P<body>.*?)(</style>)', re.DOTALL)
+    target_styles = {"AppTheme", "Theme.TMessages", "Theme.TMessages.Dark", "Theme.TMessages.Start"}
+
+    def update_style(match):
+        name = match.group("name")
+        if name not in target_styles:
+            return match.group(0)
+        opening = match.group(1)
+        if name in {"AppTheme", "Theme.TMessages", "Theme.TMessages.Start"}:
+            opening = re.sub(r'parent="[^"]+"', 'parent="@android:style/Theme.Holo"', opening)
+        body = match.group("body")
+        body = set_style_item(body, "android:colorBackground", BG)
+        body = set_style_item(body, "android:windowBackground", BG)
+        body = set_style_item(body, "colorAccent", ACCENT)
+        body = set_style_item(body, "colorPrimary", ACCENT)
+        body = set_style_item(body, "colorPrimaryDark", BG_DARK)
+        return opening + body + match.group(5)
+
+    styles = style_pattern.sub(update_style, styles)
+    styles_file.write_text(styles, encoding="utf-8")
+
+THEME_EXACT = {
+    "windowBackgroundWhiteBlackText": TEXT,
+    "windowBackgroundWhiteBlueText": ACCENT,
+    "windowBackgroundWhiteBlueIcon": ACCENT,
+    "windowBackgroundWhiteBlueHeader": ACCENT,
+    "windowBackgroundWhiteBlueButton": ACCENT,
+    "windowBackgroundWhiteLinkText": ACCENT,
+    "windowBackgroundWhiteGrayText": MUTED,
+    "windowBackgroundWhiteGrayIcon": MUTED,
+    "windowBackgroundWhiteGreenText2": ACCENT,
+    "windowBackgroundCheckText": ACCENT,
+    "actionBarDefault": SURFACE,
+    "actionBarDefaultTitle": TEXT,
+    "actionBarDefaultIcon": ACCENT,
+    "actionBarDefaultSubtitle": MUTED,
+    "actionBarDefaultSearch": TEXT,
+    "actionBarDefaultSearchPlaceholder": MUTED,
+    "actionBarDefaultSelector": PANEL_SELECTED,
+    "actionBarDefaultArchived": SURFACE_2,
+    "actionBarDefaultArchivedTitle": TEXT,
+    "actionBarDefaultArchivedIcon": ACCENT,
+    "actionBarTabActiveText": ACCENT,
+    "actionBarTabUnactiveText": MUTED,
+    "actionBarTabLine": ACCENT,
+    "actionBarTabSelector": PANEL_SELECTED,
+    "actionBarWhiteSelector": PANEL_SELECTED,
+    "windowBackgroundWhite": BG,
+    "windowBackgroundGray": BG,
+    "windowBackgroundChecked": PANEL_SELECTED,
+    "chat_messagePanelBackground": SURFACE,
+    "chat_wallpaper": BG,
+    "chat_inBubble": PANEL,
+    "chat_inBubbleSelected": PANEL_SELECTED,
+    "chat_outBubble": ACCENT_SOFT,
+    "chat_outBubbleSelected": ACCENT_SELECTED,
+    "chat_inText": TEXT,
+    "chat_outText": TEXT,
+    "chat_messageTextOut": TEXT,
+    "chat_inTimeText": MUTED,
+    "chat_outTimeText": "#A7F3D0",
+    "chat_inSentClock": MUTED,
+    "chat_outSentClock": "#A7F3D0",
+    "chat_outSentCheck": "#A7F3D0",
+    "chat_outSentCheckRead": ACCENT,
+    "chat_inReplyLine": ACCENT,
+    "chat_outReplyLine": "#6EE7C8",
+    "chat_inReplyNameText": ACCENT,
+    "chat_outReplyNameText": "#A7F3D0",
+    "chat_messagePanelSend": ACCENT,
+    "chat_messagePanelCursor": ACCENT,
+    "chat_topPanelLine": BORDER,
+    "chat_topPanelTitle": TEXT,
+    "chat_topPanelMessage": MUTED,
+    "chat_linkSelectBackground": "#5534D399",
+    "chat_selectedBackground": "#5534D399",
+    "chat_serviceBackground": SURFACE_2,
+    "chat_serviceBackgroundSelected": PANEL_SELECTED,
+    "chat_serviceText": TEXT_SOFT,
+    "chat_serviceLink": ACCENT,
+    "chat_serviceIcon": ACCENT,
+    "chat_inFileBackground": SURFACE_2,
+    "chat_outFileBackground": ACCENT_SOFT,
+    "chat_inContactBackground": SURFACE_2,
+    "chat_outContactBackground": ACCENT_SOFT,
+    "chat_messageLinkIn": ACCENT,
+    "chat_messageLinkOut": "#A7F3D0",
+    "chat_mediaTimeText": TEXT,
+    "chat_attachGalleryText": ACCENT,
+    "chat_attachPollText": ACCENT,
+    "chat_attachContactText": ACCENT,
+    "chat_attachLocationText": ACCENT,
+    "chat_attachAudioText": ACCENT,
+    "chat_attachFileText": ACCENT,
+    "chat_status": ACCENT,
+    "chat_adminText": ACCENT,
+    "chat_adminSelectedText": TEXT,
+    "chat_recordedVoiceBackground": SURFACE_2,
+    "chat_recordedVoiceDot": ACCENT,
+    "chat_goDownButtonCounterBackground": ACCENT,
+    "chat_outBubbleGradient": ACCENT_SOFT,
+    "chat_messagePanelVoiceBackground": SURFACE_2,
+    "chat_replyPanelName": ACCENT,
+    "chat_replyPanelIcons": ACCENT,
+    "chats_menuBackground": SURFACE,
+    "chats_menuTopBackgroundCats": SURFACE,
+    "chats_menuTopShadow": BG_DARK,
+    "chats_nameMessage": TEXT,
+    "chats_nameMessage_threeLines": TEXT,
+    "chats_nameMessageArchived": TEXT_SOFT,
+    "chats_nameMessageArchived_threeLines": TEXT_SOFT,
+    "chats_draft": ACCENT,
+    "chats_onlineCircle": ACCENT,
+    "chats_unreadCounter": ACCENT,
+    "chats_tabUnreadActiveBackground": ACCENT,
+    "chats_tabUnreadUnactiveBackground": SURFACE_2,
+    "chats_actionBackground": SURFACE_2,
+    "chats_actionPressedBackground": PANEL_SELECTED,
+    "chats_archiveBackground": SURFACE_2,
+    "chats_archivePinBackground": ACCENT_SOFT,
+    "chats_sentReadCheck": ACCENT,
+    "chats_sentCheck": ACCENT,
+    "chats_sentClock": MUTED,
+    "chats_sentError": "#FF6B7A",
+    "divider": BORDER,
+    "dialogTextBlue": ACCENT,
+    "dialogTextBlue2": ACCENT,
+    "dialogTextBlue4": ACCENT,
+    "dialogTextLink": ACCENT,
+    "dialogButton": ACCENT,
+    "dialogTextGray": MUTED,
+    "dialogLineProgress": ACCENT,
+    "dialogLineProgressBackground": BORDER,
+    "dialogCheckboxSquareBackground": ACCENT,
+    "dialogRoundCheckBox": ACCENT,
+    "dialogRadioBackgroundChecked": ACCENT,
+    "dialogFloatingButton": ACCENT,
+    "profile_title": TEXT,
+    "profile_status": MUTED,
+    "profile_actionBackground": SURFACE_2,
+    "profile_actionPressedBackground": PANEL_SELECTED,
+    "profile_actionIcon": ACCENT,
+    "profile_creatorIcon": ACCENT,
+    "profile_verifiedCheck": ACCENT,
+    "profile_verifiedBackground": ACCENT_SOFT,
+    "avatar_backgroundBlue": ACCENT_DARK,
+    "avatar_backgroundInProfileBlue": ACCENT_DARK,
+    "avatar_backgroundActionBarBlue": SURFACE,
+    "avatar_actionBarIconBlue": ACCENT,
+    "avatar_actionBarSelectorBlue": PANEL_SELECTED,
+    "switchTrackBlueChecked": ACCENT,
+    "switchTrackChecked": ACCENT,
+    "switch2TrackChecked": ACCENT,
+    "radioBackgroundChecked": ACCENT,
+    "progressCircle": ACCENT,
+    "player_progress": ACCENT,
+    "player_buttonActive": ACCENT,
+    "player_time": MUTED,
+    "fastScrollActive": ACCENT,
+    "groupcreate_cursor": ACCENT,
+    "key_graySectionText": MUTED,
+    "graySection": SURFACE_2,
+    "statisticChartActiveLine": ACCENT,
+    "statisticChartLine_green": ACCENT,
+    "statisticChartLine_lightgreen": "#6EE7C8",
+    "statisticChartLine_lightblue": BLUE,
+    "color_green": ACCENT,
+    "color_lightgreen": "#6EE7C8",
+    "color_lightblue": BLUE,
+    "featuredStickers_addButton": ACCENT,
+    "featuredStickers_addedIcon": ACCENT,
+    "inappPlayerTitle": TEXT,
+    "inappPlayerPlayPause": ACCENT,
+    "inappPlayerClose": TEXT,
+}
+
+
+def theme_color(key):
+    if key in THEME_EXACT:
+        return THEME_EXACT[key]
+    if key.startswith("windowBackgroundWhiteBlueText"):
+        return ACCENT
+    if key.startswith("chat_in"):
+        if "Time" in key or "Duration" in key or "Views" in key:
+            return MUTED
+        if "Text" in key or "Name" in key or "Title" in key:
+            return TEXT
+        if "Selected" in key:
+            return PANEL_SELECTED
+        if any(part in key for part in ("Icon", "Progress", "Seekbar", "Loader", "Cursor", "ReplyLine", "SentClock")):
+            return ACCENT
+        if "Background" in key:
+            return SURFACE_2
+    if key.startswith("chat_out"):
+        if "Time" in key or "Duration" in key or "Views" in key:
+            return "#A7F3D0"
+        if "Text" in key or "Name" in key or "Title" in key:
+            return TEXT
+        if "Selected" in key:
+            return ACCENT_SELECTED
+        if any(part in key for part in ("Icon", "Progress", "Seekbar", "Loader", "Cursor", "ReplyLine", "SentClock", "SentCheck")):
+            return "#6EE7C8"
+        if "Background" in key:
+            return ACCENT_SOFT
+    if key.startswith("actionBar"):
+        if "Title" in key:
+            return TEXT
+        if "Subtitle" in key or "Unactive" in key or "SearchPlaceholder" in key:
+            return MUTED
+        if "Selector" in key:
+            return PANEL_SELECTED
+        if "Line" in key or "Icon" in key or "Search" in key:
+            return ACCENT
+        return SURFACE
+    if key.startswith("chats_menu"):
+        if "Shadow" in key:
+            return BG_DARK
+        if "Icon" in key or "Phone" in key:
+            return ACCENT
+        if "Name" in key:
+            return TEXT
+        return SURFACE
+    if key.startswith("avatar_nameInMessage"):
+        return ACCENT
+    if key.startswith("statisticChartLine_"):
+        return BLUE if "blue" in key else ACCENT
+    if key.startswith("color_"):
+        return ACCENT if "green" in key else BLUE
+    return None
+
+
+def to_signed_argb(value):
+    number = int(value.lstrip("#"), 16)
+    if len(value.lstrip("#")) == 6:
         number |= 0xFF000000
     return number if number < 0x80000000 else number - 0x100000000
 
-if assets.exists():
-    for path in assets.glob("*.attheme"):
-        if path.name not in {"night.attheme", "day.attheme"}:
-            continue
+
+for path in assets.glob("*.attheme") if assets.exists() else []:
+    try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        output = []
-        found = set()
-        for line in lines:
-            if "=" in line:
-                key, value = line.split("=", 1)
-                if key in palette:
-                    output.append(f"{key}={signed_argb(palette[key])}")
-                    found.add(key)
-                    continue
-            output.append(line)
+    except OSError:
+        continue
+    output = []
+    changed = False
+    for line in lines:
+        if "=" in line:
+            key, value = line.split("=", 1)
+            color = theme_color(key)
+            if color is not None:
+                output.append(f"{key}={to_signed_argb(color)}")
+                changed = True
+                continue
+        output.append(line)
+    if changed:
+        present = {line.split("=", 1)[0] for line in output if "=" in line}
+        for key, color in THEME_EXACT.items():
+            if key not in present:
+                output.append(f"{key}={to_signed_argb(color)}")
         path.write_text("\n".join(output) + "\n", encoding="utf-8")
 
-icon_root = res
-for directory in icon_root.glob("mipmap-*"):
-    if not directory.is_dir():
-        continue
-    for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-        target = directory / name
-        if target.exists():
-            with Image.open(target) as original:
-                size = original.size
-            image = Image.new("RGBA", (512, 512), (11, 16, 32, 255))
-            draw = ImageDraw.Draw(image)
-            for y in range(512):
-                t = y / 511
-                color = (11, int(16 + 28 * t), int(32 + 28 * t), 255)
-                draw.line((0, y, 512, y), fill=color)
-            draw.rounded_rectangle((38, 38, 474, 474), radius=112, outline=(0, 217, 166, 255), width=18)
-            draw.line((188, 170, 118, 256, 188, 342), fill=(0, 217, 166, 255), width=28, joint="curve")
-            draw.line((324, 170, 394, 256, 324, 342), fill=(0, 217, 166, 255), width=28, joint="curve")
-            draw.rounded_rectangle((225, 238, 287, 274), radius=12, fill=(234, 242, 255, 255))
-            image.resize(size, Image.Resampling.LANCZOS).save(target)
 
-print("CodeSync resource transformation completed")
+def make_icon(size, foreground=False):
+    if foreground:
+        image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    else:
+        image = Image.new("RGBA", (size, size), (11, 16, 32, 255))
+        pixels = image.load()
+        for y in range(size):
+            t = y / max(1, size - 1)
+            color = (11, int(16 + 17 * t), int(32 + 22 * t), 255)
+            for x in range(size):
+                pixels[x, y] = color
+    draw = ImageDraw.Draw(image)
+    scale = size / 512
+
+    def xy(values):
+        return tuple(int(round(value * scale)) for value in values)
+
+    if not foreground:
+        draw.rounded_rectangle(xy((34, 34, 478, 478)), radius=int(112 * scale), outline=(0, 217, 166, 255), width=max(2, int(13 * scale)))
+    draw.line([xy((210, 154)), xy((126, 256)), xy((210, 358))], fill=(0, 217, 166, 255), width=max(3, int(31 * scale)), joint="curve")
+    draw.line([xy((302, 154)), xy((386, 256)), xy((302, 358))], fill=(0, 217, 166, 255), width=max(3, int(31 * scale)), joint="curve")
+    draw.line([xy((270, 178)), xy((242, 334))], fill=(234, 242, 255, 255), width=max(3, int(18 * scale)))
+    draw.rounded_rectangle(xy((222, 388, 290, 406)), radius=max(2, int(8 * scale)), fill=(0, 217, 166, 255))
+    return image
+
+
+launcher = res / "mipmap" / "ic_launcher.png"
+if launcher.exists():
+    with Image.open(launcher) as original:
+        size = original.size
+    make_icon(max(size), foreground=False).resize(size, Image.Resampling.LANCZOS).save(launcher)
+
+for path in res.rglob("ic_launcher_foreground.png"):
+    try:
+        with Image.open(path) as original:
+            size = original.size
+        make_icon(max(size), foreground=True).resize(size, Image.Resampling.LANCZOS).save(path)
+    except OSError:
+        continue
+
+vector = res / "drawable-anydpi-v21" / "ic_launcher_foreground.xml"
+if vector.exists():
+    vector.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n'
+        '    <path android:fillColor="@android:color/transparent" android:pathData="M0,0h108v108h-108z" />\n'
+        '    <path android:strokeColor="#00D9A6" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M43,28L20,54L43,80" />\n'
+        '    <path android:strokeColor="#00D9A6" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M65,28L88,54L65,80" />\n'
+        '    <path android:strokeColor="#EAF2FF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="@android:color/transparent" android:pathData="M59,36L49,72" />\n'
+        '</vector>\n',
+        encoding="utf-8",
+    )
+
+legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
+for path in res.rglob("*.xml"):
+    try:
+        content = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError):
+        continue
+    for match in re.finditer(r">([^<]+)<", content):
+        visible = URL_PATTERN.sub("", match.group(1))
+        if legacy_visible.search(visible):
+            raise RuntimeError(f"Legacy brand text remains in visible XML content: {path}")
+
+for smali_dir in root.glob("smali*"):
+    if not smali_dir.is_dir():
+        continue
+    for path in smali_dir.rglob("*.smali"):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        for match in re.finditer(r'const-string(?:/jumbo)?\s+[^,]+,\s*"((?:\\.|[^"\\])*)"', content):
+            literal = match.group(1)
+            if re.search(r"[\s:;,.!?()\[\]{}-]", literal) and legacy_visible.search(URL_PATTERN.sub("", literal)):
+                raise RuntimeError(f"Legacy brand text remains in visible Smali literal: {path}")
+
+fa_strings = (res / "values-fa" / "strings.xml").read_text(encoding="utf-8")
+en_strings = (res / "values" / "strings.xml").read_text(encoding="utf-8")
+if '<string name="AppNamePerLanguage">کدسینک</string>' not in fa_strings:
+    raise RuntimeError("Persian launcher label validation failed")
+if '<string name="AppNamePerLanguage">CodeSync</string>' not in en_strings:
+    raise RuntimeError("Default launcher label validation failed")
+if not (res / "mipmap" / "ic_launcher.png").is_file():
+    raise RuntimeError("CodeSync launcher icon is missing")
+if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_file():
+    raise RuntimeError("CodeSync day/night themes are missing")
+
+print("CodeSync transformation and visible-brand validation completed")
+print("App identity: CodeSync / کدسینک")
+print("Developer palette: midnight navy, slate surfaces, neon mint, terminal blue")
