@@ -814,11 +814,11 @@ tab_ripple_drawable.write_text(
 
 tab_item_drawable = res / "drawable" / "codesync_tab_item.xml"
 tab_item_drawable.write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\\n'
-    '    <corners android:radius="22dp" />\\n'
-    '    <solid android:color="#00000000" />\\n'
-    '</shape>\\n',
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+    '    <corners android:radius="22dp" />\n'
+    '    <solid android:color="#00000000" />\n'
+    '</shape>\n',
     encoding="utf-8",
 )
 
