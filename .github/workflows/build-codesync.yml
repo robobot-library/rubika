@@ -57,9 +57,16 @@ jobs:
           apksigner verify --verbose dist/CodeSync.apk
           sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
 
-      - name: Publish APK to GitHub Releases
+      - name: Package APK as ZIP
+        run: |
+          cd dist
+          zip -9 CodeSync.zip CodeSync.apk CodeSync.apk.sha256
+          sha256sum CodeSync.zip > CodeSync.zip.sha256
+          unzip -t CodeSync.zip
+
+      - name: Publish ZIP to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="codesync-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          gh release create "$TAG" dist/CodeSync.apk dist/CodeSync.apk.sha256 --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CodeSync Android Build ${{ github.run_number }}" --notes "Full CodeSync rebrand: localized app name, user-facing strings, launcher artwork, dark developer theme, and verified APK signature."
+          gh release create "$TAG" dist/CodeSync.zip dist/CodeSync.zip.sha256 --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CodeSync Android Build ${{ github.run_number }}" --notes "CodeSync Android app packaged as a ZIP archive. Extract CodeSync.apk before installation."
