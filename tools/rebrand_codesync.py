@@ -665,6 +665,17 @@ def light_theme_color(key):
             return "#168A68"
         if "Background" in key:
             return "#DDF5E8"
+    if key.startswith("chat_"):
+        if any(part in key for part in ("Time", "Duration", "Views")):
+            return "#8492A6"
+        if any(part in key for part in ("Text", "Name", "Title")):
+            return "#17212B"
+        if "Selected" in key:
+            return "#E8F2F8"
+        if "Background" in key or "Bubble" in key:
+            return "#EEF2F5" if "in" in key else "#DDF5E8"
+        if any(part in key for part in ("Icon", "Link", "Line", "Progress", "Seekbar", "Loader", "Cursor", "Check", "Reply", "Status", "Admin", "Attach", "Dot")):
+            return "#009F7A"
     if key.startswith("actionBar"):
         if "Title" in key or "Search" in key:
             return "#17212B"
