@@ -1098,7 +1098,6 @@ for smali_dir in root.glob("smali*"):
 
 
 
-def 
 def patch_main_tab_background():
     matches = [
         folder / "ir" / "resaneh1" / "iptv" / "activity" / "MainTabFragment.smali"
@@ -1127,7 +1126,7 @@ def patch_main_tab_background():
         raise RuntimeError("TabLayout still overrides the rounded background")
 
 
-patch_dialog_cell_orbit():
+def patch_dialog_cell_orbit():
     matches = [
         folder / "org" / "rbmain" / "ui" / "Cells" / "DialogCell.smali"
         for folder in root.glob("smali*")
