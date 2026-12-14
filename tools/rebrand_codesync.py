@@ -671,6 +671,61 @@ def make_horizontal_logo(size):
     return image
 
 
+def make_home_wordmark(size):
+    width, height = size
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    padding_x = max(3, int(height * 0.16))
+    padding_y = max(1, int(height * 0.055))
+    font_size = max(8, int(height * 0.68))
+    font = load_font(font_size, True)
+    try:
+        sync_width = draw.textlength("سینک", font=font, direction="rtl", language="fa")
+        code_width = draw.textlength("کد", font=font, direction="rtl", language="fa")
+        sync_bbox = draw.textbbox((0, 0), "سینک", font=font, direction="rtl", language="fa")
+        code_bbox = draw.textbbox((0, 0), "کد", font=font, direction="rtl", language="fa")
+    except (TypeError, ValueError):
+        sync_width = draw.textlength("سینک", font=font)
+        code_width = draw.textlength("کد", font=font)
+        sync_bbox = draw.textbbox((0, 0), "سینک", font=font)
+        code_bbox = draw.textbbox((0, 0), "کد", font=font)
+    available = max(1, width - padding_x * 2)
+    while sync_width + code_width > available and font_size > 7:
+        font_size -= 1
+        font = load_font(font_size, True)
+        try:
+            sync_width = draw.textlength("سینک", font=font, direction="rtl", language="fa")
+            code_width = draw.textlength("کد", font=font, direction="rtl", language="fa")
+            sync_bbox = draw.textbbox((0, 0), "سینک", font=font, direction="rtl", language="fa")
+            code_bbox = draw.textbbox((0, 0), "کد", font=font, direction="rtl", language="fa")
+        except (TypeError, ValueError):
+            sync_width = draw.textlength("سینک", font=font)
+            code_width = draw.textlength("کد", font=font)
+            sync_bbox = draw.textbbox((0, 0), "سینک", font=font)
+            code_bbox = draw.textbbox((0, 0), "کد", font=font)
+    total_width = sync_width + code_width
+    box_width = min(width, int(total_width + padding_x * 2 + 0.5))
+    text_height = max(sync_bbox[3] - sync_bbox[1], code_bbox[3] - code_bbox[1])
+    box_height = min(height, text_height + padding_y * 2)
+    left = max(0, (width - box_width) // 2)
+    top = max(0, (height - box_height) // 2)
+    draw.rounded_rectangle(
+        (left, top, left + box_width - 1, top + box_height - 1),
+        radius=max(3, int(box_height * 0.34)),
+        fill=(238, 245, 251, 242),
+        outline=(0, 170, 130, 170),
+        width=max(1, int(height * 0.018)),
+    )
+    text_y = (height - text_height) // 2 - min(sync_bbox[1], code_bbox[1])
+    try:
+        draw.text((left + padding_x, text_y), "سینک", font=font, fill=(0, 157, 116, 255), direction="rtl", language="fa")
+        draw.text((left + padding_x + sync_width, text_y), "کد", font=font, fill=(11, 16, 32, 255), direction="rtl", language="fa")
+    except (TypeError, ValueError):
+        draw.text((left + padding_x, text_y), "سینک", font=font, fill=(0, 157, 116, 255))
+        draw.text((left + padding_x + sync_width, text_y), "کد", font=font, fill=(11, 16, 32, 255))
+    return image
+
+
 def make_square_logo(size):
     image = Image.new("RGBA", (size, size), (11, 16, 32, 255))
     pixels = image.load()
@@ -719,7 +774,7 @@ def replace_pngs(pattern, renderer):
             continue
 
 
-replace_pngs("ic_home_logo.png", make_horizontal_logo)
+replace_pngs("ic_home_logo.png", make_home_wordmark)
 replace_pngs("ic_login_logo.png", make_horizontal_logo)
 replace_pngs("ic_rubino_logo.png", make_horizontal_logo)
 replace_pngs("logo_middle.png", lambda size: make_square_logo(max(size)))
@@ -744,10 +799,10 @@ bottom_nav_drawable.parent.mkdir(parents=True, exist_ok=True)
 bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-    '    <corners android:radius="24dp" />\n'
-    '    <gradient android:angle="270" android:startColor="#D91A2B45" android:centerColor="#D1111E32" android:endColor="#C90B1427" />\n'
-    '    <stroke android:width="1dp" android:color="#664DE8C6" />\n'
-    '    <padding android:left="3dp" android:top="2dp" android:right="3dp" android:bottom="2dp" />\n'
+    '    <corners android:radius="28dp" />\n'
+    '    <gradient android:angle="270" android:startColor="#B91A2B45" android:centerColor="#A6111E32" android:endColor="#B30B1427" />\n'
+    '    <stroke android:width="1dp" android:color="#885DE8C6" />\n'
+    '    <padding android:left="4dp" android:top="2dp" android:right="4dp" android:bottom="2dp" />\n'
     '</shape>\n',
     encoding="utf-8",
 )
@@ -756,7 +811,13 @@ tab_ripple_drawable = res / "drawable-v21" / "codesync_tab_ripple.xml"
 tab_ripple_drawable.parent.mkdir(parents=True, exist_ok=True)
 tab_ripple_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#554DE8C6">\n'
+    '<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#664DE8C6">\n'
+    '    <item android:id="@android:id/mask">\n'
+    '        <shape android:shape="rectangle">\n'
+    '            <corners android:radius="20dp" />\n'
+    '            <solid android:color="#FFFFFFFF" />\n'
+    '        </shape>\n'
+    '    </item>\n'
     '    <item android:drawable="@android:color/transparent" />\n'
     '</ripple>\n',
     encoding="utf-8",
@@ -792,18 +853,19 @@ main_tabs.write_text(
     '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
-    '        android:layout_marginBottom="76dp"\n'
+    '        android:layout_marginBottom="82dp"\n'
     '        android:animateLayoutChanges="true" />\n'
     '    <ir.appp.ui.view.TabLayoutWrapper\n'
     '        android:id="@id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
-    '        android:layout_height="54dp"\n'
-    '        android:layout_marginStart="13dp"\n'
-    '        android:layout_marginEnd="13dp"\n'
-    '        android:layout_marginBottom="12dp"\n'
+    '        android:layout_height="52dp"\n'
+    '        android:layout_marginStart="26dp"\n'
+    '        android:layout_marginEnd="26dp"\n'
+    '        android:layout_marginBottom="18dp"\n'
     '        android:background="@drawable/codesync_bottom_nav"\n'
-    '        android:elevation="18dp"\n'
+    '        android:elevation="22dp"\n'
+    '        android:hapticFeedbackEnabled="true"\n'
     '        android:clipToPadding="false"\n'
     '        android:paddingStart="4dp"\n'
     '        android:paddingEnd="4dp"\n'
@@ -827,30 +889,32 @@ cell_tab.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"\n'
     '    android:layout_width="match_parent"\n'
-    '    android:layout_height="54dp">\n'
+    '    android:layout_height="52dp">\n'
     '    <LinearLayout\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
     '        android:orientation="vertical"\n'
     '        android:gravity="center"\n'
+    '        android:duplicateParentState="true"\n'
+    '        android:foreground="@drawable/codesync_tab_ripple"\n'
     '        android:background="@android:color/transparent">\n'
     '        <ImageView\n'
     '            android:id="@id/imageView"\n'
-    '            android:layout_width="27dp"\n'
-    '            android:layout_height="24dp"\n'
+    '            android:layout_width="24dp"\n'
+    '            android:layout_height="22dp"\n'
     '            android:scaleType="fitCenter"\n'
     '            android:src="@drawable/ic_tab_chat" />\n'
     '        <TextView\n'
     '            android:id="@id/textView"\n'
     '            android:layout_width="wrap_content"\n'
     '            android:layout_height="wrap_content"\n'
-    '            android:layout_marginTop="2dp"\n'
+    '            android:layout_marginTop="1dp"\n'
     '            android:fontFamily="sans-serif-medium"\n'
     '            android:gravity="center"\n'
     '            android:maxLines="1"\n'
     '            android:ellipsize="end"\n'
-    '            android:textSize="10sp"\n'
-    '            android:textColor="#EAF2FF"\n'
+    '            android:textSize="9sp"\n'
+    '            android:textColor="#F3F7FC"\n'
     '            android:text="رسانه" />\n'
     '    </LinearLayout>\n'
     '    <TextView\n'
@@ -893,10 +957,12 @@ def animate_tab_views(smali_path):
     animation = (
         "    iget-object v0, p0, Lir/resaneh1/iptv/UI_TabView;->imageView:Landroid/widget/ImageView;\n"
         "    if-eqz v0, :codesync_animation_end\n"
-        "    const v1, 0x3f59999a\n"
+        "    const v1, 0x3f5c28f6\n"
         "    invoke-virtual {v0, v1}, Landroid/view/View;->setScaleX(F)V\n"
         "    invoke-virtual {v0, v1}, Landroid/view/View;->setScaleY(F)V\n"
-        "    const v1, 0x3f333333\n"
+        "    const v1, 0x40400000\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/View;->setTranslationY(F)V\n"
+        "    const v1, 0x3f266666\n"
         "    invoke-virtual {v0, v1}, Landroid/view/View;->setAlpha(F)V\n"
         "    invoke-virtual {v0}, Landroid/view/View;->animate()Landroid/view/ViewPropertyAnimator;\n"
         "    move-result-object v0\n"
@@ -906,6 +972,9 @@ def animate_tab_views(smali_path):
         "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->scaleY(F)Landroid/view/ViewPropertyAnimator;\n"
         "    move-result-object v0\n"
         "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->alpha(F)Landroid/view/ViewPropertyAnimator;\n"
+        "    move-result-object v0\n"
+        "    const/4 v1, 0x0\n"
+        "    invoke-virtual {v0, v1}, Landroid/view/ViewPropertyAnimator;->translationY(F)Landroid/view/ViewPropertyAnimator;\n"
         "    move-result-object v0\n"
         "    const-wide/16 v1, 0xb4\n"
         "    invoke-virtual {v0, v1, v2}, Landroid/view/ViewPropertyAnimator;->setDuration(J)Landroid/view/ViewPropertyAnimator;\n"
