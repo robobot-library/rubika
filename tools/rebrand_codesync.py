@@ -8,13 +8,25 @@ root = Path(sys.argv[1])
 res = root / "res"
 assets = root / "assets"
 
+def replace_visible_xml(match):
+    tag = match.group(0)
+    protected = []
+    def keep_name(attr):
+        protected.append(attr.group(0))
+        return f"__CODESYNC_NAME_{len(protected)-1}__"
+    tag = re.sub(r'\\bname\\s*=\\s*([\"\\'])(.*?)\\1', keep_name, tag, flags=re.IGNORECASE)
+    tag = re.sub(r"Rubika|Rubino", "CodeSync", tag, flags=re.IGNORECASE)
+    for index, value in enumerate(protected):
+        tag = tag.replace(f"__CODESYNC_NAME_{index}__", value)
+    return tag
+
 for path in res.rglob("*.xml"):
     try:
         data = path.read_text(encoding="utf-8")
     except (UnicodeDecodeError, OSError):
         continue
-    data = re.sub(r"Rubika", "CodeSync", data, flags=re.IGNORECASE)
-    data = re.sub(r"Rubino", "CodeSync", data, flags=re.IGNORECASE)
+    parts = re.split(r"(<[^>]+>)", data)
+    data = "".join(replace_visible_xml(re.match(r"<[^>]+>", part)) if part.startswith("<") and re.match(r"<[^>]+>", part) else re.sub(r"Rubika|Rubino", "CodeSync", part, flags=re.IGNORECASE) for part in parts)
     path.write_text(data, encoding="utf-8")
 
 palette = {
