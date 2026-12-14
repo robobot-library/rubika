@@ -1485,73 +1485,23 @@ def patch_fab_clear_bottom_navigation():
     if len(dialogs_matches) != 1 or len(contacts_matches) != 1:
         raise RuntimeError("Dialogs or contacts FAB class is missing or ambiguous")
 
-    dialogs_path = dialogs_matches[0]
-    dialogs_source = dialogs_path.read_text(encoding="utf-8")
-    dialogs_method_start = dialogs_source.find(".method private synthetic lambda$hideFloatingButton$72(Landroid/animation/ValueAnimator;)V")
-    if dialogs_method_start < 0:
-        raise RuntimeError("Dialogs FAB animation callback was not found")
-    dialogs_method_end = dialogs_source.find(".end method", dialogs_method_start)
-    if dialogs_method_end < 0:
-        raise RuntimeError("Dialogs FAB animation callback end was not found")
-    dialogs_method = dialogs_source[dialogs_method_start:dialogs_method_end]
-    dialogs_anchor = "    mul-float p1, p1, v0\n"
-    dialogs_adjustment = (
-        "    const/high16 v1, 0x42680000\n"
-        "    invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
-        "    move-result v1\n"
-        "    int-to-float v1, v1\n"
-        "    const/high16 v2, 0x3f800000\n"
-        "    sub-float/2addr v2, v0\n"
-        "    mul-float/2addr v1, v2\n"
-        "    sub-float/2addr p1, v1\n"
-    )
-    if "const/high16 v1, 0x42680000" not in dialogs_method:
-        if dialogs_method.count(dialogs_anchor) != 1:
-            raise RuntimeError("Dialogs FAB translation calculation was not unique")
-        dialogs_method = dialogs_method.replace(dialogs_anchor, dialogs_anchor + dialogs_adjustment, 1)
-        dialogs_method = dialogs_method.replace("    .locals 1\n", "    .locals 3\n", 1)
-        dialogs_source = dialogs_source[:dialogs_method_start] + dialogs_method + dialogs_source[dialogs_method_end:]
-        dialogs_path.write_text(dialogs_source, encoding="utf-8")
+    # Preserve the original FAB animation and listener byte-for-byte. The
+    # reduced fragmentContrainer reserves the pill and its bottom margin, so
+    # the chat FAB naturally sits 14dp above it without register-level changes.
+    dialogs_source = dialogs_matches[0].read_text(encoding="utf-8")
+    fab_method_start = dialogs_source.find(".method private synthetic lambda$createView$12(Landroid/view/View;)V")
+    if fab_method_start < 0:
+        raise RuntimeError("Original chat-list FAB click handler was not found")
+    fab_method_end = dialogs_source.find(".end method", fab_method_start)
+    if fab_method_end < 0:
+        raise RuntimeError("Original chat-list FAB click handler end was not found")
+    fab_method = dialogs_source[fab_method_start:fab_method_end]
+    if "ContactsActivity" not in fab_method or "presentFragment" not in fab_method:
+        raise RuntimeError("Original chat-list FAB navigation route is incomplete")
 
-    contacts_path = contacts_matches[0]
-    contacts_source = contacts_path.read_text(encoding="utf-8")
-    contacts_method_start = contacts_source.find(".method private hideFloatingButton(Z)V")
-    if contacts_method_start < 0:
-        raise RuntimeError("Contacts FAB visibility method was not found")
-    contacts_method_end = contacts_source.find(".end method", contacts_method_start)
-    if contacts_method_end < 0:
-        raise RuntimeError("Contacts FAB visibility method end was not found")
-    contacts_method = contacts_source[contacts_method_start:contacts_method_end]
-    if "const v6, 0xc2680000" not in contacts_method:
-        hidden_field = "iget-boolean v6, p0, Lorg/rbmain/ui/ContactsActivity;->floatingHidden:Z"
-        hidden_index = contacts_method.find(hidden_field)
-        if hidden_index < 0:
-            raise RuntimeError("Contacts FAB hidden state reference was not found")
-        branch = re.search(r"if-eqz v6, :(cond_[A-Za-z0-9_]+)", contacts_method[hidden_index:])
-        if not branch:
-            raise RuntimeError("Contacts FAB visible branch was not found")
-        branch_label = branch.group(1)
-        visible_branch = re.compile(
-            r"(?m)^(?P<label>\s*:" + re.escape(branch_label) + r"\s*\n)\s*const/4 v6, 0x0\s*$"
-        )
-        match = visible_branch.search(contacts_method)
-        if not match:
-            raise RuntimeError("Contacts FAB visible translation instruction was not found")
-        contacts_adjustment = (
-            match.group("label")
-            + "    const v6, 0xc2680000\n"
-            + "    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
-            + "    move-result v6\n"
-            + "    int-to-float v6, v6"
-        )
-        contacts_method = contacts_method[:match.start()] + contacts_adjustment + contacts_method[match.end():]
-        contacts_source = contacts_source[:contacts_method_start] + contacts_method + contacts_source[contacts_method_end:]
-        contacts_path.write_text(contacts_source, encoding="utf-8")
-
-    if "const/high16 v1, 0x42680000" not in dialogs_path.read_text(encoding="utf-8"):
-        raise RuntimeError("Dialogs FAB lift validation failed")
-    if "const v6, 0xc2680000" not in contacts_path.read_text(encoding="utf-8"):
-        raise RuntimeError("Contacts FAB lift validation failed")
+    contacts_source = contacts_matches[0].read_text(encoding="utf-8")
+    if ".method private hideFloatingButton(Z)V" not in contacts_source:
+        raise RuntimeError("Original contacts FAB animation method was not found")
 
 
 def patch_login_logo_loading():
@@ -1728,12 +1678,9 @@ if dialogs_smali is None:
 dialogs_source = dialogs_smali.read_text(encoding="utf-8")
 if "lambda$createView$12(Landroid/view/View;)V" not in dialogs_source:
     raise RuntimeError("Original chat-list FAB click handler was lost")
-if "0x42680000" not in dialogs_source:
-    raise RuntimeError("Chat-list FAB clearance offset was not applied")
-
-contacts_smali = next((folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali").is_file()), None)
-if contacts_smali is None or "0xc2680000" not in contacts_smali.read_text(encoding="utf-8"):
-    raise RuntimeError("Contacts FAB clearance offset validation failed")
+fab_click_start = dialogs_source.find("lambda$createView$12")
+if fab_click_start < 0 or "presentFragment" not in dialogs_source[fab_click_start:dialogs_source.find(".end method", fab_click_start)]:
+    raise RuntimeError("Chat-list FAB click navigation route validation failed")
 
 if PACKAGE_NEW not in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("CodeSync Android package identifier validation failed")
