@@ -9,16 +9,7 @@ res = root / "res"
 assets = root / "assets"
 
 def replace_visible_xml(match):
-    tag = match.group(0)
-    protected = []
-    def keep_name(attr):
-        protected.append(attr.group(0))
-        return f"__CODESYNC_NAME_{len(protected)-1}__"
-    tag = re.sub(r'name\s*=\s*"[^"]*"', keep_name, tag, flags=re.IGNORECASE)
-    tag = re.sub(r"Rubika|Rubino", "CodeSync", tag, flags=re.IGNORECASE)
-    for index, value in enumerate(protected):
-        tag = tag.replace(f"__CODESYNC_NAME_{index}__", value)
-    return tag
+    return match.group(0)
 
 for path in res.rglob("*.xml"):
     try:
