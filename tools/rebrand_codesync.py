@@ -1708,3 +1708,4 @@ if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_f
 print("CodeSync transformation and visible-brand validation completed")
 print("App identity: CodeSync / کدسینک")
 print("Developer palette: midnight navy, slate surfaces, neon mint, terminal blue")
+# Regression fixes: bounded profile-header rain, rounded tabs, and original FAB click flow.
