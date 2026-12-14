@@ -1645,7 +1645,7 @@ profile_rain = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView
 if profile_rain is None:
     raise RuntimeError("Profile header background view was not found")
 profile_rain_source = profile_rain.read_text(encoding="utf-8")
-if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or "codesyncRainPaint" not in profile_rain_source or "clipRect(FFFF)Z" not in profile_rain_source or "restoreToCount(I)V" not in profile_rain_source:
+if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or "codesyncRainPaint" not in profile_rain_source or "clipRect(FFFF)Z" not in profile_rain_source or "Canvas;->restore()V" not in profile_rain_source:
     raise RuntimeError("Avatar-header-only code rain validation failed")
 
 
@@ -1681,8 +1681,8 @@ required_tab_routes = (
 for route in required_tab_routes:
     if route not in main_tab_source:
         raise RuntimeError(f"Original tab navigation route missing: {route}")
-if "onTabSelected(Lcom/google/android/material/tabs/TabLayout$Tab;)V" not in main_tab_source:
-    raise RuntimeError("MainTabFragment tab selection callback is missing")
+if "TabLayout;->addOnTabSelectedListener(Lcom/google/android/material/tabs/TabLayout$OnTabSelectedListener;)V" not in main_tab_source:
+    raise RuntimeError("MainTabFragment tab selection listener is missing")
 
 dialogs_smali = next((folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali").is_file()), None)
 if dialogs_smali is None:
