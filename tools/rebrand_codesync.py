@@ -77,8 +77,6 @@ def replace_smali_display_literals(value):
         if not match:
             return line
         literal = match.group("literal")
-        if not re.search(r"[\s:;,.!?()\[\]{}-]", literal):
-            return line
         updated = replace_brand_text(literal)
         return line[:match.start("literal")] + updated + line[match.end("literal"):]
 
