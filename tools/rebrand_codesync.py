@@ -1239,6 +1239,137 @@ def patch_dialog_cell_orbit():
     path.write_text(source, encoding="utf-8")
 
 
+def patch_profile_code_rain():
+    matches = [
+        folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali"
+        for folder in root.glob("smali*")
+        if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali").is_file()
+    ]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected one profile header avatar view, found {len(matches)}")
+    path = matches[0]
+    source = path.read_text(encoding="utf-8")
+    call = "    invoke-direct {p0, p1}, Lorg/rbmain/ui/ProfileActivity$AvatarImageView;->drawCodeSyncRain(Landroid/graphics/Canvas;)V"
+    if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
+        method_match = re.search(r"(?m)^\.method [^\n]* onDraw\(Landroid/graphics/Canvas;\)V\n", source)
+        if not method_match:
+            raise RuntimeError("Profile header onDraw method was not found")
+        method_end = source.find(".end method", method_match.end())
+        if method_end < 0:
+            raise RuntimeError("Profile header onDraw method end was not found")
+        method = source[method_match.start():method_end]
+        super_match = re.search(r"(?m)^\s*invoke-super \{p0, p1\}, [^\n]*->onDraw\(Landroid/graphics/Canvas;\)V\s*$", method)
+        if super_match:
+            insert_at = method_match.start() + super_match.end()
+            source = source[:insert_at] + "\n" + call + source[insert_at:]
+        else:
+            register_match = re.search(r"(?m)^\s*\.(?:locals|registers) \d+\s*$", method)
+            if not register_match:
+                raise RuntimeError("Profile header onDraw register declaration was not found")
+            insert_at = method_match.start() + register_match.end()
+            source = source[:insert_at] + "\n" + call + source[insert_at:]
+        rain_method = r"""
+.method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
+    .locals 16
+
+    new-instance v0, Landroid/graphics/Paint;
+    const/4 v1, 0x3
+    invoke-direct {v0, v1}, Landroid/graphics/Paint;-><init>(I)V
+
+    const v1, 0xb83ce8b6
+    invoke-virtual {v0, v1}, Landroid/graphics/Paint;->setColor(I)V
+
+    const/high16 v1, 0x41200000
+    invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v1
+    int-to-float v1, v1
+    invoke-virtual {v0, v1}, Landroid/graphics/Paint;->setTextSize(F)V
+
+    sget-object v2, Landroid/graphics/Typeface;->MONOSPACE:Landroid/graphics/Typeface;
+    invoke-virtual {v0, v2}, Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
+
+    const/high16 v1, 0x40800000
+    invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v1
+    int-to-float v1, v1
+    const/4 v2, 0x0
+    const/4 v3, 0x0
+    const v4, 0x6600d9a6
+    invoke-virtual {v0, v1, v2, v3, v4}, Landroid/graphics/Paint;->setShadowLayer(FFFI)V
+
+    invoke-virtual {p0}, Landroid/view/View;->getWidth()I
+    move-result v1
+    invoke-virtual {p0}, Landroid/view/View;->getHeight()I
+    move-result v2
+    if-lez v1, :codesync_rain_return
+    if-lez v2, :codesync_rain_return
+
+    invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+    move-result-wide v5
+    const-wide/16 v7, 0x30
+    div-long/2addr v5, v7
+    long-to-int v3, v5
+
+    const-string v11, "01{}[]<>"
+    const/16 v4, 0x8
+    div-int v5, v1, v4
+    if-lez v5, :codesync_rain_return
+
+    const/high16 v12, 0x41900000
+    invoke-static {v12}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v12
+    if-lez v12, :codesync_rain_return
+    add-int v13, v2, v12
+
+    const/4 v6, 0x0
+    :codesync_rain_column
+    if-ge v6, v4, :codesync_rain_finish
+    mul-int v7, v6, v5
+    int-to-float v7, v7
+
+    const/4 v8, 0x0
+    const/16 v9, 0xe
+    :codesync_rain_row
+    if-ge v8, v9, :codesync_rain_next_column
+
+    mul-int v14, v8, v12
+    add-int/2addr v14, v3
+    mul-int/lit8 v15, v6, 0xd
+    add-int/2addr v14, v15
+    rem-int v14, v14, v13
+    sub-int/2addr v14, v12
+    int-to-float v14, v14
+
+    add-int v15, v6, v8
+    add-int/2addr v15, v3
+    and-int/lit8 v15, v15, 0x7
+    invoke-virtual {v11, v15}, Ljava/lang/String;->charAt(I)C
+    move-result v15
+    invoke-static {v15}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
+    move-result-object v15
+
+    invoke-virtual {p1, v15, v7, v14, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
+
+    add-int/lit8 v8, v8, 0x1
+    goto :codesync_rain_row
+
+    :codesync_rain_next_column
+    add-int/lit8 v6, v6, 0x1
+    goto :codesync_rain_column
+
+    :codesync_rain_finish
+    invoke-virtual {p0}, Landroid/view/View;->postInvalidateOnAnimation()V
+
+    :codesync_rain_return
+    return-void
+.end method
+"""
+        source = source.rstrip() + "\n\n" + rain_method.strip() + "\n"
+    if call not in source:
+        raise RuntimeError("Profile code rain hook was not inserted")
+    path.write_text(source, encoding="utf-8")
+
+
 def patch_login_logo_loading():
     login_path = None
     for folder in root.glob("smali*"):
@@ -1276,6 +1407,7 @@ def patch_login_logo_loading():
         raise RuntimeError("Login logo still uses delayed asynchronous loading")
 
 patch_dialog_cell_orbit()
+patch_profile_code_rain()
 patch_login_logo_loading()
 
 
@@ -1395,6 +1527,10 @@ if '<string name="AppNamePerLanguage">CodeSync</string>' not in en_strings:
     raise RuntimeError("Default launcher label validation failed")
 if not any(res.rglob("ic_launcher.png")):
     raise RuntimeError("CodeSync launcher icon is missing")
+
+profile_rain = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali").is_file()), None)
+if profile_rain is None or "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain.read_text(encoding="utf-8"):
+    raise RuntimeError("Profile code rain animation validation failed")
 
 if PACKAGE_NEW not in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("CodeSync Android package identifier validation failed")
