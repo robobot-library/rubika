@@ -1365,6 +1365,7 @@ def patch_profile_code_rain():
     const-wide/16 v10, 0xb4
     div-long/2addr v8, v10
     long-to-int v7, v8
+    move-object/from16 v8, p1
 
     const-string v2, "01{}[]<>/;:=+-*#"
 
@@ -1395,7 +1396,7 @@ def patch_profile_code_rain():
     invoke-static {v11}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
     move-result-object v11
 
-    invoke-virtual {p1, v11, v10, v14, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
+    invoke-virtual {v8, v11, v10, v14, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
     add-int/lit8 v13, v13, 0x1
     goto :codesync_rain_row
@@ -1556,9 +1557,12 @@ if '<string name="AppNamePerLanguage">CodeSync</string>' not in en_strings:
 if not any(res.rglob("ic_launcher.png")):
     raise RuntimeError("CodeSync launcher icon is missing")
 
-profile_rain = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$AvatarImageView.smali").is_file()), None)
-if profile_rain is None or "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain.read_text(encoding="utf-8"):
-    raise RuntimeError("Profile code rain animation validation failed")
+profile_rain = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView.smali").is_file()), None)
+if profile_rain is None:
+    raise RuntimeError("Profile header background view was not found")
+profile_rain_source = profile_rain.read_text(encoding="utf-8")
+if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or "codesyncRainPaint" not in profile_rain_source:
+    raise RuntimeError("Profile-wide code rain animation validation failed")
 
 if PACKAGE_NEW not in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("CodeSync Android package identifier validation failed")
@@ -1566,6 +1570,37 @@ if PACKAGE_OLD in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("Original Android package identifier remains in the manifest")
 if not (assets / "day.attheme").is_file() or not (assets / "night.attheme").is_file():
     raise RuntimeError("CodeSync day/night themes are missing")
+
+
+def print_codesync_fab_diagnostics():
+    targets = []
+    for folder in root.glob("smali*"):
+        for relative in (
+            "org/rbmain/ui/DialogsActivity.smali",
+            "org/rbmain/ui/ContactsActivity.smali",
+            "org/rbmain/ui/ProfileActivity.smali",
+            "org/rbmain/ui/LaunchActivity.smali",
+            "org/rbmain/ui/ChatActivity.smali",
+        ):
+            candidate = folder / relative
+            if candidate.is_file():
+                targets.append(candidate)
+    for candidate in targets:
+        lines = candidate.read_text(encoding="utf-8").splitlines()
+        hits = [i for i, line in enumerate(lines) if re.search(r"FloatingActionButton;->|floatingButton|floatingActionButton|fabButton|setTranslationY", line, re.IGNORECASE)]
+        if not hits:
+            continue
+        print("CODESYNC_FAB_SCAN_FILE", candidate.relative_to(root), len(hits))
+        for hit in hits[:35]:
+            method_start = max((i for i in range(hit + 1) if lines[i].startswith(".method ")), default=0)
+            method_end = next((i for i in range(hit + 1, len(lines)) if lines[i] == ".end method"), min(len(lines) - 1, hit + 35))
+            print("CODESYNC_FAB_SCAN_METHOD", lines[method_start])
+            for context in lines[max(method_start, hit - 10):min(method_end + 1, hit + 20)]:
+                print("CODESYNC_FAB_SCAN_LINE", context)
+
+
+print_codesync_fab_diagnostics()
+
 
 print("CodeSync transformation and visible-brand validation completed")
 print("App identity: CodeSync / کدسینک")
