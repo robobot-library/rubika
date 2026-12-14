@@ -867,17 +867,23 @@ main_tabs_xml = (
     '        android:id="@id/fragmentContrainer"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="match_parent"\n'
-    '        android:layout_marginBottom="0dp"\n'
+    '        android:layout_marginBottom="64dp"\n'
     '        android:clipChildren="false"\n'
-    '        android:clipToPadding="false"\n'
-    '        android:animateLayoutChanges="true" />\n'
+    '        android:clipToPadding="false" />\n'
+    '    <View\n'
+    '        android:id="@id/divider"\n'
+    '        android:layout_gravity="bottom"\n'
+    '        android:layout_width="match_parent"\n'
+    '        android:layout_height="1dp"\n'
+    '        android:layout_marginBottom="64dp"\n'
+    '        android:visibility="gone" />\n'
     '    <View\n'
     '        android:id="@+id/codesyncNavCapsule"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="52dp"\n'
-    '        android:layout_marginStart="24dp"\n'
-    '        android:layout_marginEnd="24dp"\n'
+    '        android:layout_marginStart="16dp"\n'
+    '        android:layout_marginEnd="16dp"\n'
     '        android:layout_marginBottom="12dp"\n'
     '        android:background="@drawable/codesync_bottom_nav"\n'
     '        android:elevation="0dp"\n'
@@ -892,8 +898,8 @@ main_tabs_xml = (
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
     '        android:layout_height="52dp"\n'
-    '        android:layout_marginStart="24dp"\n'
-    '        android:layout_marginEnd="24dp"\n'
+    '        android:layout_marginStart="16dp"\n'
+    '        android:layout_marginEnd="16dp"\n'
     '        android:layout_marginBottom="12dp"\n'
     '        android:background="@drawable/codesync_bottom_nav_clip"\n'
     '        android:elevation="0dp"\n'
@@ -902,9 +908,9 @@ main_tabs_xml = (
     '        android:outlineProvider="background"\n'
     '        android:clipChildren="true"\n'
     '        android:hapticFeedbackEnabled="true"\n'
-    '        android:clipToPadding="false"\n'
-    '        android:paddingStart="4dp"\n'
-    '        android:paddingEnd="4dp"\n'
+    '        android:clipToPadding="true"\n'
+    '        android:paddingStart="2dp"\n'
+    '        android:paddingEnd="2dp"\n'
     '        app:tabGravity="fill"\n'
     '        app:tabIndicatorColor="@android:color/transparent"\n'
     '        app:tabIndicatorHeight="0dp"\n'
@@ -951,7 +957,7 @@ cell_tab.write_text(
     '            android:gravity="center"\n'
     '            android:maxLines="1"\n'
     '            android:ellipsize="end"\n'
-    '            android:textSize="9sp"\n'
+    '            android:textSize="10sp"\n'
     '            android:textColor="#F3F7FC"\n'
     '            android:text="رسانه" />\n'
     '    </LinearLayout>\n'
@@ -1092,7 +1098,36 @@ for smali_dir in root.glob("smali*"):
 
 
 
-def patch_dialog_cell_orbit():
+def 
+def patch_main_tab_background():
+    matches = [
+        folder / "ir" / "resaneh1" / "iptv" / "activity" / "MainTabFragment.smali"
+        for folder in root.glob("smali*")
+        if (folder / "ir" / "resaneh1" / "iptv" / "activity" / "MainTabFragment.smali").is_file()
+    ]
+    if len(matches) != 1:
+        raise RuntimeError("MainTabFragment Smali class is missing or ambiguous")
+    path = matches[0]
+    source = path.read_text(encoding="utf-8")
+    method_start = source.find(".method private setupViewPager()V")
+    if method_start < 0:
+        raise RuntimeError("MainTabFragment setupViewPager method was not found")
+    method_end = source.find(".end method", method_start)
+    if method_end < 0:
+        raise RuntimeError("MainTabFragment setupViewPager method end was not found")
+    method = source[method_start:method_end]
+    background_call = "    invoke-virtual {v1, v2}, Landroid/view/View;->setBackgroundColor(I)V"
+    if background_call in method:
+        method = method.replace(background_call, "    nop    # Preserve the rounded drawable background from XML", 1)
+        source = source[:method_start] + method + source[method_end:]
+        path.write_text(source, encoding="utf-8")
+    elif "Landroid/view/View;->setBackgroundColor(I)V" in method:
+        raise RuntimeError("Unexpected TabLayout background override was found")
+    if "Landroid/view/View;->setBackgroundColor(I)V" in method:
+        raise RuntimeError("TabLayout still overrides the rounded background")
+
+
+patch_dialog_cell_orbit():
     matches = [
         folder / "org" / "rbmain" / "ui" / "Cells" / "DialogCell.smali"
         for folder in root.glob("smali*")
@@ -1304,7 +1339,7 @@ def patch_profile_code_rain():
     if "private drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
         rain_method = r"""
 .method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
-    .locals 15
+    .locals 20
 
     iget-object v0, p0, Lorg/rbmain/ui/ProfileActivity$TopView;->codesyncRainPaint:Landroid/graphics/Paint;
     if-nez v0, :codesync_rain_paint_ready
@@ -1353,6 +1388,21 @@ def patch_profile_code_rain():
     move-result v5
     if-lez v4, :codesync_rain_return
     if-lez v5, :codesync_rain_return
+
+    invoke-virtual {p1}, Landroid/graphics/Canvas;->save()I
+    move-result v15
+    const/4 v16, 0x0
+    move v17, v2
+    int-to-float v17, v17
+    const/high16 v18, 0x41f00000
+    invoke-static {v18}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v18
+    int-to-float v18, v18
+    const/high16 v19, 0x42e80000
+    invoke-static {v19}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v19
+    int-to-float v19, v19
+    invoke-virtual {p1, v16, v18, v17, v19}, Landroid/graphics/Canvas;->clipRect(FFFF)Z
 
     div-int v6, v2, v4
     add-int/lit8 v6, v6, 0x1
@@ -1406,6 +1456,7 @@ def patch_profile_code_rain():
     goto :codesync_rain_column
 
     :codesync_rain_finish
+    invoke-virtual {p1, v15}, Landroid/graphics/Canvas;->restoreToCount(I)V
     const-wide/16 v8, 0x78
     invoke-virtual {p0, v8, v9}, Landroid/view/View;->postInvalidateDelayed(J)V
 
@@ -1445,7 +1496,7 @@ def patch_fab_clear_bottom_navigation():
     dialogs_method = dialogs_source[dialogs_method_start:dialogs_method_end]
     dialogs_anchor = "    mul-float p1, p1, v0\n"
     dialogs_adjustment = (
-        "    const/high16 v1, 0x428c0000\n"
+        "    const/high16 v1, 0x42680000\n"
         "    invoke-static {v1}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
         "    move-result v1\n"
         "    int-to-float v1, v1\n"
@@ -1454,7 +1505,7 @@ def patch_fab_clear_bottom_navigation():
         "    mul-float/2addr v1, v2\n"
         "    sub-float/2addr p1, v1\n"
     )
-    if "const/high16 v1, 0x428c0000" not in dialogs_method:
+    if "const/high16 v1, 0x42680000" not in dialogs_method:
         if dialogs_method.count(dialogs_anchor) != 1:
             raise RuntimeError("Dialogs FAB translation calculation was not unique")
         dialogs_method = dialogs_method.replace(dialogs_anchor, dialogs_anchor + dialogs_adjustment, 1)
@@ -1471,7 +1522,7 @@ def patch_fab_clear_bottom_navigation():
     if contacts_method_end < 0:
         raise RuntimeError("Contacts FAB visibility method end was not found")
     contacts_method = contacts_source[contacts_method_start:contacts_method_end]
-    if "const v6, 0xc28c0000" not in contacts_method:
+    if "const v6, 0xc2680000" not in contacts_method:
         hidden_field = "iget-boolean v6, p0, Lorg/rbmain/ui/ContactsActivity;->floatingHidden:Z"
         hidden_index = contacts_method.find(hidden_field)
         if hidden_index < 0:
@@ -1488,7 +1539,7 @@ def patch_fab_clear_bottom_navigation():
             raise RuntimeError("Contacts FAB visible translation instruction was not found")
         contacts_adjustment = (
             match.group("label")
-            + "    const v6, 0xc28c0000\n"
+            + "    const v6, 0xc2680000\n"
             + "    invoke-static {v6}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I\n"
             + "    move-result v6\n"
             + "    int-to-float v6, v6"
@@ -1497,9 +1548,9 @@ def patch_fab_clear_bottom_navigation():
         contacts_source = contacts_source[:contacts_method_start] + contacts_method + contacts_source[contacts_method_end:]
         contacts_path.write_text(contacts_source, encoding="utf-8")
 
-    if "const/high16 v1, 0x428c0000" not in dialogs_path.read_text(encoding="utf-8"):
+    if "const/high16 v1, 0x42680000" not in dialogs_path.read_text(encoding="utf-8"):
         raise RuntimeError("Dialogs FAB lift validation failed")
-    if "const v6, 0xc28c0000" not in contacts_path.read_text(encoding="utf-8"):
+    if "const v6, 0xc2680000" not in contacts_path.read_text(encoding="utf-8"):
         raise RuntimeError("Contacts FAB lift validation failed")
 
 
@@ -1542,6 +1593,7 @@ def patch_login_logo_loading():
 patch_dialog_cell_orbit()
 patch_profile_code_rain()
 patch_fab_clear_bottom_navigation()
+patch_main_tab_background()
 patch_login_logo_loading()
 
 
@@ -1645,8 +1697,43 @@ profile_rain = next((folder / "org" / "rbmain" / "ui" / "ProfileActivity$TopView
 if profile_rain is None:
     raise RuntimeError("Profile header background view was not found")
 profile_rain_source = profile_rain.read_text(encoding="utf-8")
-if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or "codesyncRainPaint" not in profile_rain_source:
-    raise RuntimeError("Profile-wide code rain animation validation failed")
+if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in profile_rain_source or "codesyncRainPaint" not in profile_rain_source or "clipRect(FFFF)Z" not in profile_rain_source or "restoreToCount(I)V" not in profile_rain_source:
+    raise RuntimeError("Avatar-header-only code rain validation failed")
+
+
+main_tab_layout = (res / "layout" / "main_tab_fragment.xml")
+main_tab_layout_source = main_tab_layout.read_text(encoding="utf-8")
+for required_layout_token in (
+    'android:layout_marginBottom="64dp"',
+    'android:layout_height="52dp"',
+    'android:id="@id/divider"',
+    'android:id="@+id/codesyncNavCapsule"',
+    '@drawable/codesync_bottom_nav_clip',
+):
+    if required_layout_token not in main_tab_layout_source:
+        raise RuntimeError(f"Main tab layout contract missing: {required_layout_token}")
+
+main_tab_smali = next((folder / "ir" / "resaneh1" / "iptv" / "activity" / "MainTabFragment.smali" for folder in root.glob("smali*") if (folder / "ir" / "resaneh1" / "iptv" / "activity" / "MainTabFragment.smali").is_file()), None)
+if main_tab_smali is None:
+    raise RuntimeError("MainTabFragment validation target missing")
+main_tab_source = main_tab_smali.read_text(encoding="utf-8")
+setup_start = main_tab_source.find(".method private setupViewPager()V")
+setup_end = main_tab_source.find(".end method", setup_start)
+if setup_start < 0 or setup_end < 0 or "Landroid/view/View;->setBackgroundColor(I)V" in main_tab_source[setup_start:setup_end]:
+    raise RuntimeError("Main tabs would overwrite their rounded pill background")
+
+dialogs_smali = next((folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "DialogsActivity.smali").is_file()), None)
+if dialogs_smali is None:
+    raise RuntimeError("DialogsActivity validation target missing")
+dialogs_source = dialogs_smali.read_text(encoding="utf-8")
+if "lambda$createView$12(Landroid/view/View;)V" not in dialogs_source:
+    raise RuntimeError("Original chat-list FAB click handler was lost")
+if "0x42680000" not in dialogs_source:
+    raise RuntimeError("Chat-list FAB clearance offset was not applied")
+
+contacts_smali = next((folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali" for folder in root.glob("smali*") if (folder / "org" / "rbmain" / "ui" / "ContactsActivity.smali").is_file()), None)
+if contacts_smali is None or "0xc2680000" not in contacts_smali.read_text(encoding="utf-8"):
+    raise RuntimeError("Contacts FAB clearance offset validation failed")
 
 if PACKAGE_NEW not in manifest_path.read_text(encoding="utf-8"):
     raise RuntimeError("CodeSync Android package identifier validation failed")
