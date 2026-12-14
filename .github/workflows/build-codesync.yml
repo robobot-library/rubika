@@ -57,6 +57,54 @@ jobs:
           apksigner verify --verbose dist/CodeSync.apk
           sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
 
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and launch CodeSync on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            adb install -r dist/CodeSync.apk
+            adb shell monkey -p com.codesync.messenger 1
+            sleep 20
+            adb shell pidof com.codesync.messenger | tr -d '\\r' > dist/CodeSync-emulator.pid
+            test -s dist/CodeSync-emulator.pid
+            adb logcat -d -t 12000 > dist/CodeSync-emulator.log
+            adb exec-out screencap -p > dist/CodeSync-emulator.png
+            python3 - <<'PY'
+            from pathlib import Path
+            import sys
+            lines = Path("dist/CodeSync-emulator.log").read_text(errors="replace").splitlines()
+            for i, line in enumerate(lines):
+                if "Process: com.codesync.messenger" in line:
+                    context = "\\n".join(lines[max(0, i - 10):i + 15])
+                    if "FATAL EXCEPTION" in context:
+                        print(context)
+                        sys.exit("CodeSync crashed during emulator startup")
+            print("CodeSync remained running after emulator launch")
+            PY
+
+      - name: Save Android emulator smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codesync-emulator-smoke
+          path: |
+            dist/CodeSync-emulator.pid
+            dist/CodeSync-emulator.log
+            dist/CodeSync-emulator.png
+          if-no-files-found: ignore
+
       - name: Package APK as ZIP
         run: |
           cd dist
