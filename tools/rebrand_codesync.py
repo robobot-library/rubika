@@ -1249,7 +1249,7 @@ def patch_profile_code_rain():
         raise RuntimeError(f"Expected one profile header avatar view, found {len(matches)}")
     path = matches[0]
     source = path.read_text(encoding="utf-8")
-    call = "    invoke-direct {p0, p1}, Lorg/rbmain/ui/ProfileActivity$AvatarImageView;->drawCodeSyncRain(Landroid/graphics/Canvas;)V"
+    call = "    invoke-direct/range {p0 .. p1}, Lorg/rbmain/ui/ProfileActivity$AvatarImageView;->drawCodeSyncRain(Landroid/graphics/Canvas;)V"
     if "drawCodeSyncRain(Landroid/graphics/Canvas;)V" not in source:
         method_match = re.search(r"(?m)^\.method [^\n]* onDraw\(Landroid/graphics/Canvas;\)V\n", source)
         if not method_match:
@@ -1270,7 +1270,7 @@ def patch_profile_code_rain():
             source = source[:insert_at] + "\n" + call + source[insert_at:]
         rain_method = r"""
 .method private drawCodeSyncRain(Landroid/graphics/Canvas;)V
-    .locals 16
+    .locals 14
 
     new-instance v0, Landroid/graphics/Paint;
     const/4 v1, 0x3
@@ -1310,16 +1310,16 @@ def patch_profile_code_rain():
     div-long/2addr v5, v7
     long-to-int v3, v5
 
-    const-string v11, "01{}[]<>"
+    const-string v10, "01{}[]<>"
     const/16 v4, 0x8
     div-int v5, v1, v4
     if-lez v5, :codesync_rain_return
 
-    const/high16 v12, 0x41900000
-    invoke-static {v12}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
-    move-result v12
-    if-lez v12, :codesync_rain_return
-    add-int v13, v2, v12
+    const/high16 v11, 0x41900000
+    invoke-static {v11}, Lorg/rbmain/messenger/AndroidUtilities;->dp(F)I
+    move-result v11
+    if-lez v11, :codesync_rain_return
+    add-int v1, v2, v11
 
     const/4 v6, 0x0
     :codesync_rain_column
@@ -1332,23 +1332,23 @@ def patch_profile_code_rain():
     :codesync_rain_row
     if-ge v8, v9, :codesync_rain_next_column
 
-    mul-int v14, v8, v12
-    add-int/2addr v14, v3
-    mul-int/lit8 v15, v6, 0xd
-    add-int/2addr v14, v15
-    rem-int v14, v14, v13
-    sub-int/2addr v14, v12
-    int-to-float v14, v14
+    mul-int v13, v8, v11
+    add-int/2addr v13, v3
+    mul-int/lit8 v12, v6, 0xd
+    add-int/2addr v13, v12
+    rem-int v13, v13, v1
+    sub-int/2addr v13, v11
+    int-to-float v13, v13
 
-    add-int v15, v6, v8
-    add-int/2addr v15, v3
-    and-int/lit8 v15, v15, 0x7
-    invoke-virtual {v11, v15}, Ljava/lang/String;->charAt(I)C
-    move-result v15
-    invoke-static {v15}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
-    move-result-object v15
+    add-int v12, v6, v8
+    add-int/2addr v12, v3
+    and-int/lit8 v12, v12, 0x7
+    invoke-virtual {v10, v12}, Ljava/lang/String;->charAt(I)C
+    move-result v12
+    invoke-static {v12}, Ljava/lang/String;->valueOf(C)Ljava/lang/String;
+    move-result-object v12
 
-    invoke-virtual {p1, v15, v7, v14, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
+    invoke-virtual {p1, v12, v7, v13, v0}, Landroid/graphics/Canvas;->drawText(Ljava/lang/String;FFLandroid/graphics/Paint;)V
 
     add-int/lit8 v8, v8, 0x1
     goto :codesync_rain_row
