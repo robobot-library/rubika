@@ -1054,19 +1054,19 @@ for smali_dir in root.glob("smali*"):
 
 
 resource_ids = {}
-r_drawable = None
+r_drawable_files = []
 for smali_dir in root.glob("smali*"):
-    candidate = smali_dir / "org" / "rbmain" / "R$drawable.smali"
-    if candidate.is_file():
-        r_drawable = candidate
-        break
-if r_drawable is not None:
+    if not smali_dir.is_dir():
+        continue
+    for candidate in smali_dir.rglob("R$drawable.smali"):
+        r_drawable_files.append(candidate)
+for r_drawable in r_drawable_files:
     for line in r_drawable.read_text(encoding="utf-8").splitlines():
         for resource_name in ("ic_home_logo", "ic_login_logo"):
             match = re.search(r"\.field public static final " + resource_name + r":I = (0x[0-9a-fA-F]+)", line)
             if match:
                 resource_ids[resource_name] = match.group(1)
-                print("CODESYNC_LOGO_RESOURCE_ID", resource_name, match.group(1))
+                print("CODESYNC_LOGO_RESOURCE_ID", resource_name, match.group(1), r_drawable.relative_to(root))
 
 for resource_name, resource_id in resource_ids.items():
     count = 0
@@ -1100,15 +1100,18 @@ if dialog_cell is not None:
     for line in dialog_lines:
         if line.startswith(".field") and re.search(r"avatar|image|draw|paint|rect", line, re.IGNORECASE):
             print("CODESYNC_DIALOGCELL_FIELD", line)
-    occurrences = [i for i, line in enumerate(dialog_lines) if re.search(r"avatarImage|avatarStart|draw\(", line, re.IGNORECASE)]
-    seen_methods = set()
-    for hit in occurrences[:26]:
-        method_start = max((i for i in range(hit + 1) if dialog_lines[i].startswith(".method ")), default=0)
-        method_name = dialog_lines[method_start] if method_start < len(dialog_lines) else "unknown"
-        if method_name not in seen_methods:
-            seen_methods.add(method_name)
-            print("CODESYNC_DIALOGCELL_METHOD", method_name)
-        print("CODESYNC_DIALOGCELL_CONTEXT", dialog_lines[max(method_start, hit - 8):min(len(dialog_lines), hit + 18)])
+    on_draw_start = next((i for i, line in enumerate(dialog_lines) if line.startswith(".method protected onDraw(")), -1)
+    if on_draw_start >= 0:
+        on_draw_end = next((i for i in range(on_draw_start + 1, len(dialog_lines)) if dialog_lines[i] == ".end method"), len(dialog_lines))
+        on_draw_lines = dialog_lines[on_draw_start:on_draw_end + 1]
+        print("CODESYNC_DIALOGCELL_ONDRAW_BEGIN", on_draw_start + 1, len(on_draw_lines))
+        for index, line in enumerate(on_draw_lines):
+            if re.search(r"avatarImage|avatarStart|ImageReceiver;->draw|->draw\(Landroid/graphics/Canvas;", line):
+                print("CODESYNC_DIALOGCELL_ONDRAW_HIT", on_draw_start + index + 1)
+                for context_line in on_draw_lines[max(0, index - 16):min(len(on_draw_lines), index + 23)]:
+                    print("CODESYNC_DIALOGCELL_ONDRAW_CONTEXT", context_line)
+        print("CODESYNC_DIALOGCELL_ONDRAW_END")
+
 
 legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
 for path in res.rglob("*.xml"):
