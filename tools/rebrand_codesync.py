@@ -1677,7 +1677,7 @@ if dialogs_smali is None:
 dialogs_source = dialogs_smali.read_text(encoding="utf-8")
 if "lambda$createView$12(Landroid/view/View;)V" not in dialogs_source:
     raise RuntimeError("Original chat-list FAB click handler was lost")
-fab_click_start = dialogs_source.find("lambda$createView$12")
+fab_click_start = dialogs_source.find(".method private synthetic lambda$createView$12(Landroid/view/View;)V")
 if fab_click_start < 0 or "presentFragment" not in dialogs_source[fab_click_start:dialogs_source.find(".end method", fab_click_start)]:
     raise RuntimeError("Chat-list FAB click navigation route validation failed")
 
