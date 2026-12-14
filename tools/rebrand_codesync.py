@@ -1051,6 +1051,65 @@ for smali_dir in root.glob("smali*"):
         if re.search(r"Avatar|ChatList|DialogCell|ChatCell|ProfileImage|AvatarImageView", smali_file.name, re.IGNORECASE):
             print("CODESYNC_AVATAR_CLASS_CANDIDATE", smali_file.relative_to(root))
 
+
+
+resource_ids = {}
+r_drawable = None
+for smali_dir in root.glob("smali*"):
+    candidate = smali_dir / "org" / "rbmain" / "R$drawable.smali"
+    if candidate.is_file():
+        r_drawable = candidate
+        break
+if r_drawable is not None:
+    for line in r_drawable.read_text(encoding="utf-8").splitlines():
+        for resource_name in ("ic_home_logo", "ic_login_logo"):
+            match = re.search(r"\.field public static final " + resource_name + r":I = (0x[0-9a-fA-F]+)", line)
+            if match:
+                resource_ids[resource_name] = match.group(1)
+                print("CODESYNC_LOGO_RESOURCE_ID", resource_name, match.group(1))
+
+for resource_name, resource_id in resource_ids.items():
+    count = 0
+    for smali_dir in root.glob("smali*"):
+        if not smali_dir.is_dir():
+            continue
+        for smali_file in smali_dir.rglob("*.smali"):
+            try:
+                lines = smali_file.read_text(encoding="utf-8").splitlines()
+            except (UnicodeDecodeError, OSError):
+                continue
+            hits = [i for i, line in enumerate(lines) if resource_id in line]
+            for hit in hits[:6]:
+                print("CODESYNC_LOGO_RESOURCE_USE", resource_name, smali_file.relative_to(root), hit + 1)
+                for context_line in lines[max(0, hit - 12):min(len(lines), hit + 14)]:
+                    print("CODESYNC_LOGO_RESOURCE_CONTEXT", context_line)
+                count += 1
+                if count >= 12:
+                    break
+            if count >= 12:
+                break
+
+dialog_cell = None
+for smali_dir in root.glob("smali*"):
+    candidate = smali_dir / "org" / "rbmain" / "ui" / "Cells" / "DialogCell.smali"
+    if candidate.is_file():
+        dialog_cell = candidate
+        break
+if dialog_cell is not None:
+    dialog_lines = dialog_cell.read_text(encoding="utf-8").splitlines()
+    for line in dialog_lines:
+        if line.startswith(".field") and re.search(r"avatar|image|draw|paint|rect", line, re.IGNORECASE):
+            print("CODESYNC_DIALOGCELL_FIELD", line)
+    occurrences = [i for i, line in enumerate(dialog_lines) if re.search(r"avatarImage|avatarStart|draw\(", line, re.IGNORECASE)]
+    seen_methods = set()
+    for hit in occurrences[:26]:
+        method_start = max((i for i in range(hit + 1) if dialog_lines[i].startswith(".method ")), default=0)
+        method_name = dialog_lines[method_start] if method_start < len(dialog_lines) else "unknown"
+        if method_name not in seen_methods:
+            seen_methods.add(method_name)
+            print("CODESYNC_DIALOGCELL_METHOD", method_name)
+        print("CODESYNC_DIALOGCELL_CONTEXT", dialog_lines[max(method_start, hit - 8):min(len(dialog_lines), hit + 18)])
+
 legacy_visible = re.compile(r"روبیکا|روبینو|\bRubika\b|\bRubino\b", re.IGNORECASE)
 for path in res.rglob("*.xml"):
     try:
