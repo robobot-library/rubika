@@ -709,7 +709,6 @@ def replace_pngs(pattern, renderer):
 
 replace_pngs("ic_home_logo.png", make_horizontal_logo)
 replace_pngs("ic_login_logo.png", make_horizontal_logo)
-replace_pngs("ic_login_logo_kids.png", make_horizontal_logo)
 replace_pngs("ic_rubino_logo.png", make_horizontal_logo)
 replace_pngs("logo_middle.png", lambda size: make_square_logo(max(size)))
 replace_pngs("passcode_logo.png", lambda size: make_square_logo(max(size)))
