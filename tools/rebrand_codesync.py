@@ -771,7 +771,7 @@ main_tabs.write_text(
     '        android:layout_height="match_parent"\n'
     '        android:layout_marginBottom="86dp"\n'
     '        android:animateLayoutChanges="true" />\n'
-    '    <ir.appp.p018ui.view.TabLayoutWrapper\n'
+    '    <ir.appp.ui.view.TabLayoutWrapper\n'
     '        android:id="@+id/tabLayout"\n'
     '        android:layout_gravity="bottom"\n'
     '        android:layout_width="match_parent"\n'
