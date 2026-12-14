@@ -61,6 +61,7 @@ jobs:
 
       - name: Build unsigned APK
         run: |
+          mkdir -p dist
           java -jar apktool.jar b work/codesync -o dist/CodeSync-unsigned.apk
 
       - name: Align and sign APK
