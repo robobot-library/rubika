@@ -32,24 +32,8 @@ jobs:
           sudo apt-get install -y apksigner zipalign python3-pip
           python3 -m pip install --break-system-packages pillow
 
-      - name: Resolve Apktool
-        id: apktool
-        shell: bash
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, urllib.request
-          request = urllib.request.Request(
-              "https://api.github.com/repos/iBotPeaches/Apktool/releases/latest",
-              headers={"Accept": "application/vnd.github+json", "User-Agent": "CodeSync-Build"}
-          )
-          with urllib.request.urlopen(request, timeout=30) as response:
-              release = json.load(response)
-          assets = [item for item in release["assets"] if item["name"].lower().endswith(".jar") and "apktool" in item["name"].lower()]
-          if not assets:
-              raise SystemExit("Apktool JAR was not found")
-          print("url=" + assets[0]["browser_download_url"])
-          PY
-          curl --fail --location --retry 3 "${{ steps.apktool.outputs.url }}" -o apktool.jar
+      - name: Download Apktool
+        run: curl --fail --location --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o apktool.jar
 
       - name: Decode original APK
         run: |
