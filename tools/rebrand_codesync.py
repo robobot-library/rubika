@@ -1411,7 +1411,6 @@ patch_profile_code_rain()
 patch_login_logo_loading()
 
 
-def 
 def print_codesync_profile_diagnostics():
     profile_candidates = []
     for folder in root.glob("smali*"):
@@ -1450,7 +1449,7 @@ def print_codesync_profile_diagnostics():
 print_codesync_profile_diagnostics()
 
 
-print_codesync_header_method_context():
+def print_codesync_header_method_context():
     targets = (
         ("ToolbarMaker.smali", "0x7f08036a"),
         ("ActionBar.smali", "0x7f08036a"),
