@@ -34,6 +34,27 @@ jobs:
       - name: Inspect chat-list FAB positioning
         run: python3 tools/inspect_codesync_fab.py | tee Codesync-FAB-diagnostics.txt
 
+      - name: Dump exact chat-list FAB container layout block
+        run: |
+          python3 - <<\x27PY\x27 | tee -a Codesync-FAB-diagnostics.txt
+          from pathlib import Path
+          paths = [p for d in Path("work/codesync").glob("smali*") if (p := d / "org/rbmain/ui/DialogsActivity.smali").is_file()]
+          if len(paths) != 1:
+              raise SystemExit(f"Expected one DialogsActivity.smali, got {len(paths)}")
+          lines = paths[0].read_text(encoding="utf-8").splitlines()
+          start = next(i for i, line in enumerate(lines) if line.startswith(".method public createView("))
+          end = next(i for i in range(start, len(lines)) if lines[i].startswith(".end method"))
+          method = lines[start:end + 1]
+          hits = [i for i, line in enumerate(method) if "iput-object v0, v10, Lorg/rbmain/ui/DialogsActivity;->floatingButtonContainer:" in line]
+          if len(hits) != 1:
+              raise SystemExit(f"Expected one floatingButtonContainer initialization, got {len(hits)}")
+          hit = hits[0]
+          print("\\n=== Exact FAB container construction and layout ===")
+          for i in range(max(0, hit - 12), min(len(method), hit + 145)):
+              print(f"{start + i + 1}: {method[i]}")
+          print("=== End exact FAB container block ===")
+          PY
+
       - name: Upload diagnostics
         uses: actions/upload-artifact@v4
         with:
