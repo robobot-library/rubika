@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 -m py_compile tools/rebrand_codesync.py
           test -s files/Rubika_4_0_5.apk
+          echo "Runner image: ${ImageOS:-unknown} / ${ImageVersion:-unknown}"
           echo "Python syntax and original APK presence validated."
 
       - name: Set up Java
