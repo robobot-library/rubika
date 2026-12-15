@@ -48,6 +48,9 @@ jobs:
           test -s files/Rubika_4_0_5.apk
           java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
 
+      - name: Inspect original chat-list FAB positioning
+        run: python3 tools/inspect_codesync_fab.py
+
       - name: Apply CodeSync branding, unique package, and developer theme
         run: python3 tools/rebrand_codesync.py work/codesync
 
