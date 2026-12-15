@@ -25,13 +25,13 @@ capture_log
 
 if [[ -z "$APP_PID" ]]; then
   echo "CodeSync process is not alive after launch; recent crash diagnostics:"
-  grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|am_anr|Process: com\\.codesync|Fatal signal|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError" "$LOG" | tail -n 240 || true
+  grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|am_anr|Process: com\.codesync|Fatal signal|UnsatisfiedLinkError|ClassNotFoundException|NoClassDefFoundError" "$LOG" | tail -n 240 || true
   echo "Full logcat saved to $LOG"
   exit 1
 fi
 
 if grep -Fq "FATAL EXCEPTION" "$LOG"; then
-  grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|Process: com\\.codesync" "$LOG" | tail -n 240 || true
+  grep -E -i -C 8 "FATAL EXCEPTION|AndroidRuntime|am_crash|Process: com\.codesync" "$LOG" | tail -n 240 || true
   echo "CodeSync reported a fatal exception during emulator startup"
   exit 1
 fi
