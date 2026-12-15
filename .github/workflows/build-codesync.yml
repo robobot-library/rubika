@@ -8,6 +8,7 @@ on:
       - ".github/workflows/build-codesync.yml"
       - "tools/rebrand_codesync.py"
       - "tools/test_codesync_emulator.sh"
+      - "tools/inspect_codesync_fab.py"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
 
       - name: Validate build scripts before expensive steps
         run: |
-          python3 -m py_compile tools/rebrand_codesync.py
+          python3 -m py_compile tools/rebrand_codesync.py tools/inspect_codesync_fab.py
           test -s files/Rubika_4_0_5.apk
           echo "Runner image: ${ImageOS:-unknown} / ${ImageVersion:-unknown}"
           echo "Python syntax and original APK presence validated."
@@ -36,6 +37,9 @@ jobs:
 
       - name: Install build tools
         run: |
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then sudo rm -f "$source"; fi
+          done
           sudo apt-get update
           sudo apt-get install -y apksigner zipalign python3-pip
           python3 -m pip install --break-system-packages pillow
