@@ -1,0 +1,108 @@
+name: Build CodeSync APK
+
+on:
+  push:
+    branches:
+      - "codesync/**"
+    paths:
+      - ".github/workflows/build-codesync.yml"
+      - "tools/rebrand_codesync.py"
+      - "tools/test_codesync_emulator.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate build scripts before expensive steps
+        run: |
+          python3 -m py_compile tools/rebrand_codesync.py
+          test -s files/Rubika_4_0_5.apk
+          echo "Runner image: ${ImageOS:-unknown} / ${ImageVersion:-unknown}"
+          echo "Python syntax and original APK presence validated."
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apksigner zipalign python3-pip
+          python3 -m pip install --break-system-packages pillow
+
+      - name: Download Apktool
+        run: curl --fail --location --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o apktool.jar
+
+      - name: Decode original APK
+        run: |
+          test -s files/Rubika_4_0_5.apk
+          java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
+
+      - name: Apply CodeSync branding, unique package, and developer theme
+        run: python3 tools/rebrand_codesync.py work/codesync
+
+      - name: Build unsigned APK
+        run: |
+          mkdir -p dist
+          java -jar apktool.jar b work/codesync -o dist/CodeSync-unsigned.apk
+
+      - name: Align and sign APK
+        run: |
+          mkdir -p dist
+          keytool -genkeypair -v -keystore codesync-release.keystore -storepass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -keypass "${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" -alias codesync -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CodeSync, OU=Mobile, O=CodeSync, L=Unknown, ST=Unknown, C=US"
+          zipalign -f -p 4 dist/CodeSync-unsigned.apk dist/CodeSync-aligned.apk
+          apksigner sign --ks codesync-release.keystore --ks-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --key-pass pass:"${{ secrets.CODESYNC_KEYSTORE_PASSWORD || 'codesync-temporary' }}" --out dist/CodeSync.apk dist/CodeSync-aligned.apk
+          apksigner verify --verbose dist/CodeSync.apk
+          sha256sum dist/CodeSync.apk > dist/CodeSync.apk.sha256
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and launch CodeSync on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            bash tools/test_codesync_emulator.sh
+
+      - name: Upload emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeSync-emulator-diagnostics-${{ github.run_number }}
+          path: |
+            dist/CodeSync-emulator.log
+            dist/CodeSync-emulator.pid
+          if-no-files-found: warn
+
+      - name: Package APK as ZIP
+        run: |
+          cd dist
+          zip -9 CodeSync.zip CodeSync.apk CodeSync.apk.sha256
+          sha256sum CodeSync.zip > CodeSync.zip.sha256
+          unzip -t CodeSync.zip
+
+      - name: Publish ZIP to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="codesync-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          gh release create "$TAG" dist/CodeSync.zip dist/CodeSync.zip.sha256 --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "CodeSync Android Build ${{ github.run_number }}" --notes "CodeSync Android app packaged as a ZIP archive. Extract CodeSync.apk before installation."
