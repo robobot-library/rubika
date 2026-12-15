@@ -1,0 +1,42 @@
+name: Inspect CodeSync FAB
+
+on:
+  push:
+    branches:
+      - "codesync/**"
+    paths:
+      - "tools/inspect_codesync_fab.py"
+      - ".github/workflows/inspect-codesync-fab.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-fab:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download Apktool
+        run: curl --fail --location --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o apktool.jar
+
+      - name: Decode original APK
+        run: java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
+
+      - name: Inspect chat-list FAB positioning
+        run: python3 tools/inspect_codesync_fab.py | tee Codesync-FAB-diagnostics.txt
+
+      - name: Upload diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeSync-FAB-diagnostics
+          path: Codesync-FAB-diagnostics.txt
+          if-no-files-found: error
