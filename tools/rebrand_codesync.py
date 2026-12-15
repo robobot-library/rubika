@@ -1798,13 +1798,13 @@ def patch_fab_clear_bottom_navigation():
     create_method = dialogs_source[create_start:create_end]
 
     old_fab_bottom_margin = (
-        "    const/high16 v36, 0x41600000    # 14.0f\\n"
-        "\\n"
+        "    const/high16 v36, 0x41600000    # 14.0f\n"
+        "\n"
         "    invoke-static/range {v30 .. v36}, Lorg/rbmain/ui/Components/LayoutHelper;->createFrame(IIIFFFF)Landroid/widget/FrameLayout$LayoutParams;"
     )
     new_fab_bottom_margin = (
-        "    const/high16 v36, 0x42980000    # 76.0f\\n"
-        "\\n"
+        "    const/high16 v36, 0x42980000    # 76.0f\n"
+        "\n"
         "    invoke-static/range {v30 .. v36}, Lorg/rbmain/ui/Components/LayoutHelper;->createFrame(IIIFFFF)Landroid/widget/FrameLayout$LayoutParams;"
     )
     if create_method.count(old_fab_bottom_margin) != 1:
