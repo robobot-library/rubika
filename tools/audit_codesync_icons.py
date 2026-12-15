@@ -24,14 +24,14 @@ for pattern in ("*.xml", "*.smali"):
 
 resource_names = sorted({p.stem for p in resource_files})
 usage = Counter()
+name_pattern = re.compile(r"(?<![A-Za-z0-9_])(?:" + "|".join(re.escape(name) for name in resource_names) + r")(?![A-Za-z0-9_])") if resource_names else None
 for path in text_files:
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         continue
-    for name in resource_names:
-        if re.search(r"(?<![A-Za-z0-9_])" + re.escape(name) + r"(?![A-Za-z0-9_])", text):
-            usage[name] += 1
+    if name_pattern is not None:
+        usage.update(set(name_pattern.findall(text)))
 
 items = []
 for path in sorted(resource_files):
