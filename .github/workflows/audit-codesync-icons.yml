@@ -1,0 +1,49 @@
+name: Audit CodeSync Icons
+
+on:
+  push:
+    branches:
+      - "codesync/icons-audit-*"
+    paths:
+      - ".github/workflows/audit-codesync-icons.yml"
+      - "tools/audit_codesync_icons.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install audit dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip
+          python3 -m pip install --break-system-packages pillow
+          curl --fail --location --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o apktool.jar
+
+      - name: Decode source APK and inventory drawables
+        run: |
+          test -s files/Rubika_4_0_5.apk
+          java -jar apktool.jar d -f files/Rubika_4_0_5.apk -o work/codesync
+          python3 -m py_compile tools/audit_codesync_icons.py
+          python3 tools/audit_codesync_icons.py work/codesync audit-output
+          cat audit-output/codesync-icon-inventory.md
+
+      - name: Upload icon audit report and contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeSync-icon-audit
+          path: audit-output/
+          if-no-files-found: error
