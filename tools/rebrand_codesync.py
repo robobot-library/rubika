@@ -1775,9 +1775,9 @@ def patch_fab_clear_bottom_navigation():
     if len(dialogs_matches) != 1 or len(contacts_matches) != 1:
         raise RuntimeError("Dialogs or contacts FAB class is missing or ambiguous")
 
-    # Preserve the original FAB animation and click listener. Only raise its
-    # bottom-anchored container above the 52dp navigation pill (12dp margin),
-    # leaving a 12dp visual gap and keeping the FAB's scroll animation intact.
+    # Preserve the original FAB animation and click listener. Raise its
+    # bottom-anchored container another 16dp to provide more clearance above
+    # the bottom navigation while keeping the original scroll behavior intact.
     dialogs_source = dialogs_matches[0].read_text(encoding="utf-8")
     fab_method_start = dialogs_source.find(".method private synthetic lambda$createView$12(Landroid/view/View;)V")
     if fab_method_start < 0:
@@ -1803,7 +1803,7 @@ def patch_fab_clear_bottom_navigation():
         "    invoke-static/range {v30 .. v36}, Lorg/rbmain/ui/Components/LayoutHelper;->createFrame(IIIFFFF)Landroid/widget/FrameLayout$LayoutParams;"
     )
     new_fab_bottom_margin = (
-        "    const/high16 v36, 0x42980000    # 76.0f\n"
+        "    const/high16 v36, 0x42b80000    # 92.0f\n"
         "\n"
         "    invoke-static/range {v30 .. v36}, Lorg/rbmain/ui/Components/LayoutHelper;->createFrame(IIIFFFF)Landroid/widget/FrameLayout$LayoutParams;"
     )
