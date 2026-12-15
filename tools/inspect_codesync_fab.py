@@ -10,8 +10,8 @@ if len(matches) != 1:
     raise SystemExit(f"Expected one DialogsActivity.smali, found {len(matches)}")
 
 lines = matches[0].read_text(encoding="utf-8").splitlines()
-method_start = re.compile(r"^\\.method\\b")
-keys = re.compile(r"FloatingActionButton|floatingButton|bottomMargin|setLayoutParams|setTranslationY|setY\\(|addView\\(")
+method_start = re.compile(r"^\.method\b")
+keys = re.compile(r"FloatingActionButton|floatingButton|bottomMargin|setLayoutParams|setTranslationY|setY\(|addView\(")
 print("=== DialogsActivity FAB layout diagnostics ===")
 print(f"File lines: {len(lines)}")
 i = 0
@@ -26,7 +26,7 @@ while i < len(lines):
     body = lines[start:end]
     positions = [j for j, line in enumerate(body) if keys.search(line)]
     if positions:
-        print("\\n--- " + body[0] + " ---")
+        print("\n--- " + body[0] + " ---")
         intervals = []
         for pos in positions:
             left, right = max(0, pos - 8), min(len(body), pos + 13)
