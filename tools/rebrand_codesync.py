@@ -1085,7 +1085,7 @@ bottom_nav_drawable.write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
     '    <corners android:radius="999dp" />\n'
-    '    <gradient android:angle="270" android:startColor="#551A2B45" android:centerColor="#44111E32" android:endColor="#550B1427" />\n'
+    '    <gradient android:angle="270" android:startColor="#661A2B45" android:centerColor="#55111E32" android:endColor="#660B1427" />\n'
     '    <stroke android:width="1dp" android:color="#995DE8C6" />\n'
     '    <padding android:left="5dp" android:top="3dp" android:right="5dp" android:bottom="2dp" />\n'
     '</shape>\n',
