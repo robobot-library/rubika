@@ -41,9 +41,10 @@ jobs:
           python3 tools/audit_codesync_icons.py work/codesync audit-output
           cat audit-output/codesync-icon-inventory.md
 
-      - name: Upload icon audit report and contact sheet
+      - name: Upload icon audit report and contact sheets
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: CodeSync-icon-audit
           path: audit-output/
-          if-no-files-found: error
+          if-no-files-found: warn
