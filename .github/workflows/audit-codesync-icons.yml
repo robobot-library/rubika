@@ -1,4 +1,5 @@
 name: Audit CodeSync Icons
+# Refresh focused icon export with bounded reference scanning.
 
 on:
   push:
