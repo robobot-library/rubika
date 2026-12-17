@@ -212,35 +212,42 @@ references = {
     name: {"resource_id": resource_ids.get(name), "xml": [], "smali": []}
     for name in sorted(targeted_names)
 }
-xml_ref_patterns = {
-    name: re.compile(r"@(?:[A-Za-z0-9_.]+:)?drawable/" + re.escape(name) + r"\b")
-    for name in targeted_names
-}
+# Compile one combined expression per file type; scanning each candidate name
+# separately on every Smali line made the audit unnecessarily quadratic.
+xml_names = sorted(targeted_names, key=len, reverse=True)
+xml_ref_pattern = re.compile(
+    r"@(?:[A-Za-z0-9_.]+:)?drawable/(" +
+    "|".join(re.escape(name) for name in xml_names) +
+    r")\b"
+)
 id_to_name = {value: name for name, value in resource_ids.items()}
+id_ref_pattern = re.compile(
+    r"(?<![A-Za-z0-9_])(" +
+    "|".join(re.escape(resource_id) for resource_id in sorted(id_to_name, key=len, reverse=True)) +
+    r")(?![A-Za-z0-9_])"
+) if id_to_name else None
 for path in text_files:
+    is_smali = path.suffix == ".smali"
+    if is_smali and path.name == "R$drawable.smali":
+        continue
     try:
         file_lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
     except OSError:
         continue
-    is_smali = path.suffix == ".smali"
+    pattern = id_ref_pattern if is_smali else xml_ref_pattern
+    if pattern is None:
+        continue
     for line_number, line in enumerate(file_lines, 1):
-        if is_smali:
-            lowered = line.lower()
-            for resource_id, name in id_to_name.items():
-                if resource_id in lowered and len(references[name]["smali"]) < 12:
-                    references[name]["smali"].append({
-                        "file": str(path.relative_to(root)),
-                        "line": line_number,
-                        "text": line.strip()[:240],
-                    })
-        else:
-            for name, pattern in xml_ref_patterns.items():
-                if len(references[name]["xml"]) < 12 and pattern.search(line):
-                    references[name]["xml"].append({
-                        "file": str(path.relative_to(root)),
-                        "line": line_number,
-                        "text": line.strip()[:240],
-                    })
+        for match in pattern.finditer(line):
+            name = id_to_name[match.group(1)] if is_smali else match.group(1)
+            key = "smali" if is_smali else "xml"
+            if len(references[name][key]) >= 12:
+                continue
+            references[name][key].append({
+                "file": str(path.relative_to(root)),
+                "line": line_number,
+                "text": line.strip()[:240],
+            })
 
 (out / "codesync-targeted-icon-references.json").write_text(
     json.dumps(references, ensure_ascii=False, indent=2), encoding="utf-8"
