@@ -3,7 +3,7 @@ name: Audit CodeSync Icons
 on:
   push:
     branches:
-      - "codesync/icons-*"
+      - "codesync/icons-refresh-build76"
     paths:
       - ".github/workflows/audit-codesync-icons.yml"
       - "tools/audit_codesync_icons.py"
