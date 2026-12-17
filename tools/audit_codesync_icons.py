@@ -162,6 +162,130 @@ lines.extend([
     json.dumps(skipped, ensure_ascii=False, indent=2), encoding="utf-8"
 )
 
+
+
+# Export a focused set of actual application icons plus the resource-ID/use map.
+# This lets the next design pass distinguish real UI assets from similarly
+# named library/legacy drawables before changing any resource.
+targeted_names = {
+    "ic_setting", "ic_setting_outline", "ic_setting_fill", "ic_search_small",
+    "ic_contact_outline", "ic_contact_fill", "ic_tab_chat",
+    "menu_chats", "menu_contacts", "menu_calls", "menu_groups",
+    "menu_settings", "menu_search", "menu_notifications", "menu_saved",
+    "menu_help", "menu_bookmarks_14", "menu_privacy", "menu_invite",
+    "attach_audio", "attach_contact", "attach_file", "attach_gallery",
+    "attach_location", "attach_polls", "attach_send", "attach_video",
+    "msg_send", "msg_search", "msg_contact", "msg_voicechat",
+    "msg_input_attach2", "msg_addcontact", "msg_videocall",
+    "msg_viewchats", "msg_usersearch", "msg_endcall", "msg_callback",
+    "call", "chat_calls_incoming", "chat_calls_outgoing", "chat_calls_video",
+    "add_contact_new", "other_chats", "chats_archive_show", "chats_clear",
+    "chats_delete", "chats_leave", "chats_pin", "chats_replies",
+    "chats_saved", "chats_unarchive", "chats_undo", "chats_unpin",
+}
+selected_root = out / "selected-drawables"
+selected_root.mkdir(parents=True, exist_ok=True)
+selected_items = [item for item in items if item["name"] in targeted_names]
+for item in selected_items:
+    source = root / item["file"]
+    destination = selected_root / item["file"]
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(source.read_bytes())
+
+# Parse generated R$drawable constants so binary references can be tied to
+# stable resource IDs without changing any application click/listener code.
+resource_ids = {}
+r_drawable_files = []
+for smali_dir in root.glob("smali*"):
+    if smali_dir.is_dir():
+        r_drawable_files.extend(smali_dir.rglob("R$drawable.smali"))
+field_re = re.compile(
+    r"\.field\s+public\s+static\s+final\s+([A-Za-z0-9_]+):I\s*=\s*(0x[0-9a-fA-F]+)"
+)
+for path in r_drawable_files:
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        match = field_re.search(line)
+        if match and match.group(1) in targeted_names:
+            resource_ids[match.group(1)] = match.group(2).lower()
+
+references = {
+    name: {"resource_id": resource_ids.get(name), "xml": [], "smali": []}
+    for name in sorted(targeted_names)
+}
+xml_ref_patterns = {
+    name: re.compile(r"@(?:[A-Za-z0-9_.]+:)?drawable/" + re.escape(name) + r"\b")
+    for name in targeted_names
+}
+id_to_name = {value: name for name, value in resource_ids.items()}
+for path in text_files:
+    try:
+        file_lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        continue
+    is_smali = path.suffix == ".smali"
+    for line_number, line in enumerate(file_lines, 1):
+        if is_smali:
+            lowered = line.lower()
+            for resource_id, name in id_to_name.items():
+                if resource_id in lowered and len(references[name]["smali"]) < 12:
+                    references[name]["smali"].append({
+                        "file": str(path.relative_to(root)),
+                        "line": line_number,
+                        "text": line.strip()[:240],
+                    })
+        else:
+            for name, pattern in xml_ref_patterns.items():
+                if len(references[name]["xml"]) < 12 and pattern.search(line):
+                    references[name]["xml"].append({
+                        "file": str(path.relative_to(root)),
+                        "line": line_number,
+                        "text": line.strip()[:240],
+                    })
+
+(out / "codesync-targeted-icon-references.json").write_text(
+    json.dumps(references, ensure_ascii=False, indent=2), encoding="utf-8"
+)
+for path in r_drawable_files:
+    destination = out / "resource-id-map" / str(path.relative_to(root))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(path.read_text(encoding="utf-8", errors="ignore"), encoding="utf-8")
+for public_xml in (res / "values").glob("public.xml"):
+    destination = out / "resource-id-map" / str(public_xml.relative_to(root))
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(public_xml.read_bytes())
+
+# High-contrast preview on two backgrounds to expose both dark and light assets.
+selected_raster = [
+    root / item["file"] for item in selected_items
+    if item["type"] == "raster" and (root / item["file"]).suffix.lower() in {".png", ".webp", ".jpg", ".jpeg"}
+]
+if selected_raster:
+    cell_w, cell_h, label_h, columns = 180, 160, 42, 4
+    rows = (len(selected_raster) + columns - 1) // columns
+    preview = Image.new("RGB", (columns * cell_w, rows * (cell_h + label_h)), "#111827")
+    preview_draw = ImageDraw.Draw(preview)
+    for index, path in enumerate(selected_raster):
+        x = (index % columns) * cell_w
+        y = (index // columns) * (cell_h + label_h)
+        try:
+            with Image.open(path) as source:
+                image = source.convert("RGBA")
+                image.thumbnail((cell_w - 20, cell_h - 20), Image.Resampling.LANCZOS)
+            half = Image.new("RGBA", (cell_w, cell_h), (255, 255, 255, 255))
+            dark_half = Image.new("RGBA", (cell_w // 2, cell_h), (17, 24, 39, 255))
+            half.alpha_composite(dark_half, (0, 0))
+            half.alpha_composite(image, ((cell_w - image.width) // 2, (cell_h - image.height) // 2))
+            preview.paste(half.convert("RGB"), (x, y))
+        except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError):
+            preview_draw.text((x + 8, y + 60), "unreadable", fill="#FF6B7A")
+        preview_draw.text((x + 4, y + cell_h + 4), path.stem, fill="#EAF2FF")
+        preview_draw.text((x + 4, y + cell_h + 20), str(path.relative_to(root))[-45:], fill="#94A3B8")
+    preview.save(out / "codesync-targeted-icons-contrast.jpg", quality=90, optimize=True)
+
+print(f"ICON_AUDIT_TARGETED_RESOURCES={len(selected_items)}")
+print(f"ICON_AUDIT_TARGETED_NAMES={len({item['name'] for item in selected_items})}")
+print(f"ICON_AUDIT_TARGETED_ID_MAPPED={sum(1 for value in resource_ids.values())}")
+
 print(f"ICON_AUDIT_FILES={len(items)}")
 print(f"ICON_AUDIT_LIKELY={len(likely)}")
 print(f"ICON_AUDIT_RASTER={len(raster)}")
