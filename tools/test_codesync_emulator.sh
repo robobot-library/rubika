@@ -5,6 +5,7 @@ PACKAGE="com.codesync.messenger"
 APK="dist/CodeSync.apk"
 LOG="dist/CodeSync-emulator.log"
 PID_FILE="dist/CodeSync-emulator.pid"
+SCREENSHOT="dist/CodeSync-emulator.png"
 
 mkdir -p dist
 
@@ -21,6 +22,7 @@ sleep 20
 
 APP_PID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
 printf '%s\n' "$APP_PID" > "$PID_FILE"
+adb exec-out screencap -p > "$SCREENSHOT" || rm -f "$SCREENSHOT"
 capture_log
 
 if [[ -z "$APP_PID" ]]; then
@@ -37,3 +39,4 @@ if grep -Fq "FATAL EXCEPTION" "$LOG"; then
 fi
 
 echo "CodeSync installed, launched, and remained alive after emulator startup."
+echo "Startup screenshot: $SCREENSHOT"
